@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE suite SYSTEM "https://testng.org/testng-1.0.dtd">
+<suite name="Aurora Bank API Test Suite" parallel="none">
+    <test name="Loan schedule tests">
+        <classes>
+            <class name="br.com.miguel.aurorabank.tests.LoanScheduleTest"/>
+        </classes>
+    </test>
+</suite>
