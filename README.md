@@ -1,7 +1,7 @@
 # Aurora Bank API Automation
 
-Projeto independente de automação de testes da API Aurora Bank. Nesta primeira etapa, a cobertura funcional está
-restrita à disponibilidade de horário para solicitação de empréstimos, conforme a User Story AUR-153.
+Projeto independente de automação de testes da API Aurora Bank. O escopo atual cobre a política de crédito, a
+simulação de empréstimos e a disponibilidade de horário, conforme as User Stories AUR-150, AUR-151 e AUR-153.
 
 ## Tecnologias
 
@@ -45,11 +45,11 @@ AURORA_BASE_URL=http://localhost:8080 ./mvnw clean test
 ```text
 src/test/java/br/com/miguel/aurorabank/
 ├── config/       # configuração compartilhada dos testes
-├── entity/       # massa de cliente
-├── helpers/      # preparação de cliente, autenticação, conta e relógio
-└── tests/        # testes funcionais do horário de empréstimos
+├── entity/       # massas de cliente e simulação
+├── helpers/      # preparação de cliente, autenticação, conta, empréstimo e relógio
+└── tests/        # testes de horário, simulação e política de crédito
 src/test/resources/
-├── schemas/      # JSON Schema da resposta de horário
+├── schemas/      # schemas das respostas de horário e simulação
 └── testng.xml    # suíte TestNG sem paralelismo
 docs/
 └── test-scenarios.md
@@ -67,6 +67,7 @@ Uma classe específica:
 
 ```bash
 ./mvnw -Dtest=LoanScheduleTest test
+./mvnw -Dtest=LoanSimulationTest test
 ```
 
 No Windows, substitua `./mvnw` por `mvnw.cmd`. Os relatórios do Surefire são gerados em
@@ -79,9 +80,19 @@ Os cenários implementados estão documentados em [docs/test-scenarios.md](docs/
 
 ## Escopo atual
 
-Esta etapa cobre os seis limites temporais da AUR-153, além da exigência de autenticação para a consulta. Cadastro,
-login, abertura de conta, consulta de saldo e depósito são usados apenas como recursos de preparação; não constituem
-cobertura funcional própria. Simulação, contratação, pagamento e consulta de empréstimos ficam fora desta etapa.
+O projeto cobre:
+
+- limites temporais e autenticação da consulta de horário da AUR-153;
+- cálculo independente pela Tabela Price, taxa e total da AUR-150;
+- limites de valor e quantidade de parcelas;
+- faixas e limites exatos de comprometimento de renda;
+- comprometimento acumulado por empréstimos em andamento;
+- aprovação, reprovação financeira, validações de entrada e autenticação da simulação;
+- disponibilidade da simulação fora do horário comercial;
+- ausência de movimentação de saldo ou criação de empréstimo após simular.
+
+Cadastro, login, abertura de conta e contratação auxiliar são recursos de preparação, não coberturas funcionais
+completas desses módulos. Contratação, pagamento, antecipação e acompanhamento permanecem fora do escopo atual.
 
 ## Observações de contrato
 
@@ -89,3 +100,10 @@ cobertura funcional própria. Simulação, contratação, pagamento e consulta d
   aplicação representa `abertura` e `fechamento` como strings ISO locais (`08:00:00` e `19:00:00`).
 - O campo `agora` é uma data e hora local de Brasília sem offset. Por isso, o schema valida o formato local, sem `Z`.
 - Quando a solicitação está permitida, `mensagem` é nulo no DTO e é omitido pela configuração Jackson da aplicação.
+- A taxa mensal e o comprometimento são frações decimais: `0.022` representa 2,2% e `0.20` representa 20%.
+- Nas simulações aprovadas, `motivoReprovacao` é nulo e omitido pela configuração Jackson. Nas reprovadas, é uma
+  string com o motivo da política de crédito.
+- A documentação do relógio cita a simulação entre as funcionalidades afetadas pelo horário, enquanto o critério de
+  aceite da AUR-153 afirma que ela permanece disponível. Os testes priorizam o critério de aceite.
+- A AUR-150 exige comprometimento acumulado, mas a implementação consultada compara somente a nova parcela com o
+  limite de renda. O teste mantém o resultado esperado pelo requisito para evidenciar essa divergência.
