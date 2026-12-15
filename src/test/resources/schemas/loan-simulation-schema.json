@@ -1,0 +1,45 @@
+{
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "required": [
+        "aprovado",
+        "valor",
+        "parcelas",
+        "taxaMensal",
+        "valorParcela",
+        "valorTotal",
+        "percentualComprometimento",
+        "parcelaMaxima"
+    ],
+    "properties": {
+        "aprovado": {
+            "type": "boolean"
+        },
+        "motivoReprovacao": {
+            "type": "string"
+        },
+        "valor": {
+            "type": "number"
+        },
+        "parcelas": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 48
+        },
+        "taxaMensal": {
+            "type": "number"
+        },
+        "valorParcela": {
+            "type": "number"
+        },
+        "valorTotal": {
+            "type": "number"
+        },
+        "percentualComprometimento": {
+            "type": "number"
+        },
+        "parcelaMaxima": {
+            "type": "number"
+        }
+    }
+}
