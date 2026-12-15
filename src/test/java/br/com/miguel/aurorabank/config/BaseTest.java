@@ -4,6 +4,7 @@ import br.com.miguel.aurorabank.helpers.AccountHelper;
 import br.com.miguel.aurorabank.helpers.AuthHelper;
 import br.com.miguel.aurorabank.helpers.ClockHelper;
 import br.com.miguel.aurorabank.helpers.CustomerHelper;
+import br.com.miguel.aurorabank.helpers.LoanHelper;
 import io.restassured.RestAssured;
 import io.restassured.builder.RequestSpecBuilder;
 import io.restassured.http.ContentType;
@@ -18,6 +19,7 @@ public abstract class BaseTest {
     protected AuthHelper authHelper;
     protected AccountHelper accountHelper;
     protected ClockHelper clockHelper;
+    protected LoanHelper loanHelper;
 
     @BeforeClass(alwaysRun = true)
     public void setUpApiClient() {
@@ -34,6 +36,7 @@ public abstract class BaseTest {
         authHelper = new AuthHelper(requestSpec);
         accountHelper = new AccountHelper(requestSpec);
         clockHelper = new ClockHelper(requestSpec);
+        loanHelper = new LoanHelper(requestSpec);
     }
 
     @AfterMethod(alwaysRun = true)
