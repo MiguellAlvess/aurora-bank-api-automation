@@ -43,11 +43,13 @@ AURORA_BASE_URL=http://localhost:8080 ./mvnw clean test
 ## Estrutura
 
 ```text
-src/test/java/br/com/miguel/aurorabank/
-├── config/       # configuração compartilhada dos testes
-├── entity/       # massas de cliente, simulação e contratação
-├── helpers/      # preparação de cliente, autenticação, conta, empréstimo e relógio
-└── tests/        # testes de horário, simulação, contratação e política de crédito
+src/main/java/br/com/miguelalves/aurora_bank_api_automation/
+├── entity/                 # massas de cliente, simulação e contratação
+├── helpers/                # preparação de cliente, autenticação, conta, empréstimo e relógio
+└── requestSpecification/   # configuração HTTP compartilhada
+src/test/java/br/com/miguelalves/aurora_bank_api_automation/
+├── config/                 # ciclo de vida e contexto compartilhado dos testes
+└── tests/                  # testes de horário, simulação, contratação e política de crédito
 src/test/resources/
 ├── schemas/      # schemas de horário, simulação, empréstimo e parcelas
 └── testng.xml    # suíte TestNG sem paralelismo
@@ -78,6 +80,90 @@ O relógio da aplicação é compartilhado. A suíte não executa em paralelo e 
 modifica. Execute os testes em uma instância local dedicada, sem outras automações concorrentes.
 
 Os cenários implementados estão documentados em [docs/test-scenarios.md](docs/test-scenarios.md).
+
+## Cenários automatizados
+
+### Disponibilidade de horário
+
+| User Story | Cenário | Resultado esperado |
+|---|---|---|
+| AUR-153 | 07:59:59 | Solicitação bloqueada antes da abertura |
+| AUR-153 | 08:00:00 e 08:00:01 | Solicitação permitida a partir da abertura |
+| AUR-153 | 12:00:00 e 18:59:59 | Solicitação permitida durante o expediente |
+| AUR-153 | 19:00:00, 19:00:01 e 20:00:00 | Solicitação bloqueada no fechamento e depois dele |
+| AUR-153 | Consulta sem token ou com token inválido | HTTP 401 |
+
+### Simulação de empréstimos
+
+| User Story | Cenário | Resultado esperado |
+|---|---|---|
+| AUR-151 | Simulação aprovada e reprovada | HTTP 200 com decisão e dados financeiros coerentes |
+| AUR-151 | Campos ausentes, nulos ou incompatíveis | HTTP 400 com erro correspondente |
+| AUR-151 | Simulação às 07:59:59 e 20:00:00 | Permanece disponível fora da janela de contratação |
+| AUR-151 | Simulação aprovada ou reprovada | Não cria empréstimo nem altera saldo |
+| AUR-151 | Sem token ou com token inválido | HTTP 401 |
+
+### Política de crédito
+
+| User Story | Cenário | Resultado esperado |
+|---|---|---|
+| AUR-150 | R$ 1.000,00/1x; R$ 10.000,00/12x; R$ 20.000,00/24x; R$ 100.000,00/48x | Parcela Price e total calculados independentemente |
+| AUR-150 | Valores de R$ 999,99 a R$ 100.000,01 | Aceitação somente entre R$ 1.000,00 e R$ 100.000,00 |
+| AUR-150 | Quantidades 0, 1, 2, 47, 48 e 49 | Aceitação somente entre 1 e 48 parcelas |
+| AUR-150 | Rendas de R$ 5.000,00 a R$ 20.000,00 | Limite de 20% até R$ 15.000,00 e 50% acima desse valor |
+| AUR-150 | Parcela abaixo, igual e um centavo acima do limite | Igualdade aceita e excesso recusado |
+| AUR-150 | Cliente com empréstimo ativo | Parcelas existentes consideradas no comprometimento acumulado |
+
+### Contratação de empréstimos
+
+| User Story | Cenário | Resultado esperado |
+|---|---|---|
+| AUR-152 | R$ 10.000,00 em conta corrente própria | Empréstimo `ATIVO` e crédito integral na conta |
+| AUR-152 | R$ 20.000,00 sem motivo | Contratação permitida no limite |
+| AUR-152 | R$ 20.000,01 e R$ 25.000,00 com motivo | Contratação permitida com justificativa persistida |
+| AUR-152 | Valor acima de R$ 20.000,00 sem motivo ou com motivo vazio | HTTP 422, sem crédito ou registro |
+| AUR-152 | Política de crédito reprovada | HTTP 422, sem crédito ou registro |
+
+### Validação de credenciais
+
+| User Story | Cenário | Resultado esperado |
+|---|---|---|
+| AUR-152 | E-mail incorreto ou pertencente a outro cliente | HTTP 422 sem efeitos financeiros |
+| AUR-152 | Senha incorreta ou ausente | HTTP 422 sem efeitos financeiros |
+| AUR-152 | E-mail ausente | HTTP 400 com erro no campo `email` |
+
+### Validação da conta de destino
+
+| User Story | Cenário | Resultado esperado |
+|---|---|---|
+| AUR-152 | Conta corrente ou poupança própria e ativa | Contratação permitida na conta selecionada |
+| AUR-152 | Conta inexistente | HTTP 404 sem crédito |
+| AUR-152 | Conta pertencente a outro cliente | HTTP 403 sem crédito na conta alheia |
+
+### Geração de parcelas
+
+| User Story | Cenário | Resultado esperado |
+|---|---|---|
+| AUR-152 | Contratação em 31/01/2027, em três parcelas | Vencimentos em 28/02, 31/03 e 30/04 |
+| AUR-152 | Cronograma recém-criado | Numeração sequencial, valores Price e parcelas em aberto |
+
+### Integridade financeira
+
+| User Story | Cenário | Resultado esperado |
+|---|---|---|
+| AUR-151 | Simulação aprovada ou reprovada | Saldo e quantidade de empréstimos permanecem inalterados |
+| AUR-152 | Contratação aprovada | Saldo final igual ao saldo inicial mais o valor contratado |
+| AUR-152/AUR-153 | Contratação recusada por regra, conta, credencial ou horário | Nenhum crédito ou empréstimo criado |
+
+### Schema Validation
+
+| User Story | Cenário | Resultado esperado |
+|---|---|---|
+| AUR-153 | Resposta de disponibilidade | Estrutura compatível com `loan-schedule-schema.json` |
+| AUR-151 | Resposta de simulação | Estrutura compatível com `loan-simulation-schema.json` |
+| AUR-152 | Contratação e detalhe | Estrutura compartilhada de `loan-response-schema.json` |
+| AUR-151/AUR-152 | Lista de empréstimos | Array validado por `loan-list-schema.json`, com `$ref` para o schema do item |
+| AUR-152 | Lista de parcelas | Estrutura compatível com `loan-installments-schema.json` |
 
 ## Escopo atual
 
@@ -119,3 +205,12 @@ Pagamento, antecipação e acompanhamento completo permanecem fora do escopo atu
   recebida e não aplica a obrigatoriedade condicional do motivo. Os testes preservam as expectativas da User Story.
 - POST `/api/emprestimos` e GET `/api/emprestimos/{id}` retornam o mesmo DTO e usam o schema compartilhado
   `loan-response-schema.json`. A lista de parcelas usa `loan-installments-schema.json`.
+- GET `/api/emprestimos` utiliza `loan-list-schema.json`, cujo item referencia `loan-response-schema.json`.
+
+## Limitações conhecidas
+
+- A API não oferece exclusão de clientes, contas ou empréstimos. O isolamento é feito com clientes exclusivos.
+- Não existe endpoint público para preparar contas bloqueadas ou encerradas.
+- O relógio é global e compartilhado; por isso a suíte é sequencial e o restaura após cada teste que o altera.
+- A implementação consultada não soma empréstimos ativos no comprometimento, não valida a senha da contratação e não
+  exige motivo acima de R$ 20.000,00. As expectativas continuam fundamentadas nas User Stories.

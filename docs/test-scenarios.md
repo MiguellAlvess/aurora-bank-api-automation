@@ -92,7 +92,8 @@ O exemplo de R$ 10.000,00 em 12x do README original coincide com o cálculo inde
 - O status inicial retornado é `ATIVO`, representação técnica do empréstimo em andamento descrito pela AUR-152.
 - O DTO aceita conta corrente e poupança; ambas são válidas quando próprias e `ATIVA`.
 - O POST de contratação e o GET de detalhe retornam `EmprestimoResponse` e compartilham
-  `loan-response-schema.json`. O cronograma usa `loan-installments-schema.json`.
+  `loan-response-schema.json`. A listagem usa `loan-list-schema.json`, que referencia o mesmo schema para cada item.
+  O cronograma usa `loan-installments-schema.json`.
 - A AUR-152 exige confirmação de e-mail e senha. O serviço consultado valida somente o e-mail e ignora completamente
   `senha`; o DTO também não marca esse campo como obrigatório. Os cenários de senha preservam a expectativa da User
   Story e devem revelar o defeito quando executados contra a API.
@@ -103,3 +104,11 @@ O exemplo de R$ 10.000,00 em 12x do README original coincide com o cálculo inde
 - A aplicação não disponibiliza exclusão de empréstimos. Cada cenário que altera estado utiliza um cliente exclusivo.
 - Na linha de base e durante esta implementação, a API permaneceu indisponível em `localhost:8080`. Assim, os
   resultados funcionais da Etapa 3 ainda não foram confirmados e nenhum resultado foi inventado.
+
+## Organização técnica
+
+- Pacote base único: `br.com.miguelalves.aurora_bank_api_automation`.
+- Entidades, helpers e configuração HTTP reutilizável ficam em `src/main/java`.
+- `BaseTest` e classes de teste permanecem em `src/test/java` por dependerem do ciclo de vida do TestNG.
+- `ApiRequestSpecification` centraliza URL base, Content-Type, Accept e leitura decimal como `BigDecimal`.
+- A suíte permanece sequencial e restaura o relógio em `@AfterMethod(alwaysRun = true)`.
