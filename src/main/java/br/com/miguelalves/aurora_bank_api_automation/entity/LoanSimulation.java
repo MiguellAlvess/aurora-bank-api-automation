@@ -1,4 +1,4 @@
-package br.com.miguel.aurorabank.entity;
+package br.com.miguelalves.aurora_bank_api_automation.entity;
 
 import java.math.BigDecimal;
 

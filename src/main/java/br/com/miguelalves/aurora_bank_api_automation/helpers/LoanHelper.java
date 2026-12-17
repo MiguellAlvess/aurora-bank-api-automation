@@ -1,4 +1,4 @@
-package br.com.miguel.aurorabank.helpers;
+package br.com.miguelalves.aurora_bank_api_automation.helpers;
 
 import static io.restassured.RestAssured.given;
 
@@ -6,7 +6,7 @@ import java.math.BigDecimal;
 import java.util.HashMap;
 import java.util.Map;
 
-import br.com.miguel.aurorabank.entity.Customer;
+import br.com.miguelalves.aurora_bank_api_automation.entity.Customer;
 import io.restassured.http.ContentType;
 import io.restassured.specification.RequestSpecification;
 

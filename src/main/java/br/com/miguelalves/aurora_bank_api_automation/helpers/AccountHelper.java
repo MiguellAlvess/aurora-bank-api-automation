@@ -1,4 +1,4 @@
-package br.com.miguel.aurorabank.helpers;
+package br.com.miguelalves.aurora_bank_api_automation.helpers;
 
 import static io.restassured.RestAssured.given;
 
