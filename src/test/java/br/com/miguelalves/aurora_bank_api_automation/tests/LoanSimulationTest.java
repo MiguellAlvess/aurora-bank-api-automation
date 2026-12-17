@@ -1,4 +1,4 @@
-package br.com.miguel.aurorabank.tests;
+package br.com.miguelalves.aurora_bank_api_automation.tests;
 
 import static io.restassured.RestAssured.given;
 import static io.restassured.module.jsv.JsonSchemaValidator.matchesJsonSchemaInClasspath;
@@ -16,9 +16,9 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 
-import br.com.miguel.aurorabank.config.BaseTest;
-import br.com.miguel.aurorabank.entity.Customer;
-import br.com.miguel.aurorabank.entity.LoanSimulation;
+import br.com.miguelalves.aurora_bank_api_automation.config.BaseTest;
+import br.com.miguelalves.aurora_bank_api_automation.entity.Customer;
+import br.com.miguelalves.aurora_bank_api_automation.entity.LoanSimulation;
 import io.restassured.http.ContentType;
 import io.restassured.response.ValidatableResponse;
 import org.testng.annotations.DataProvider;
@@ -461,7 +461,8 @@ public class LoanSimulationTest extends BaseTest {
         .then()
             .statusCode(200)
             .contentType(ContentType.JSON)
-            .body("$", empty());
+            .body("$", empty())
+            .body(matchesJsonSchemaInClasspath("schemas/loan-list-schema.json"));
 
         given()
             .spec(requestSpec)
@@ -483,7 +484,8 @@ public class LoanSimulationTest extends BaseTest {
         .then()
             .statusCode(200)
             .contentType(ContentType.JSON)
-            .body("$", hasSize(0));
+            .body("$", hasSize(0))
+            .body(matchesJsonSchemaInClasspath("schemas/loan-list-schema.json"));
 
         BigDecimal finalBalance = accountHelper.getBalance(authorization, accountId);
         assertEquals(finalBalance.compareTo(initialBalance), 0, "A simulação não deve alterar o saldo da conta");

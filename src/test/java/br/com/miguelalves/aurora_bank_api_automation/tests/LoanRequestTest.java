@@ -1,4 +1,4 @@
-package br.com.miguel.aurorabank.tests;
+package br.com.miguelalves.aurora_bank_api_automation.tests;
 
 import static io.restassured.RestAssured.given;
 import static io.restassured.module.jsv.JsonSchemaValidator.matchesJsonSchemaInClasspath;
@@ -20,10 +20,10 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-import br.com.miguel.aurorabank.config.BaseTest;
-import br.com.miguel.aurorabank.entity.Customer;
-import br.com.miguel.aurorabank.entity.LoanRequest;
-import br.com.miguel.aurorabank.entity.LoanSimulation;
+import br.com.miguelalves.aurora_bank_api_automation.config.BaseTest;
+import br.com.miguelalves.aurora_bank_api_automation.entity.Customer;
+import br.com.miguelalves.aurora_bank_api_automation.entity.LoanRequest;
+import br.com.miguelalves.aurora_bank_api_automation.entity.LoanSimulation;
 import io.restassured.http.ContentType;
 import io.restassured.response.ValidatableResponse;
 import org.testng.annotations.DataProvider;
@@ -51,7 +51,8 @@ public class LoanRequestTest extends BaseTest {
             .get("/api/emprestimos")
         .then()
             .statusCode(200)
-            .body("$", hasSize(0));
+            .body("$", hasSize(0))
+            .body(matchesJsonSchemaInClasspath("schemas/loan-list-schema.json"));
 
         Long loanId = given()
             .spec(requestSpec)
@@ -86,7 +87,8 @@ public class LoanRequestTest extends BaseTest {
         .then()
             .statusCode(200)
             .body("$", hasSize(1))
-            .body("[0].id", equalTo(loanId.intValue()));
+            .body("[0].id", equalTo(loanId.intValue()))
+            .body(matchesJsonSchemaInClasspath("schemas/loan-list-schema.json"));
 
         given()
             .spec(requestSpec)
@@ -543,7 +545,8 @@ public class LoanRequestTest extends BaseTest {
             .get("/api/emprestimos")
         .then()
             .statusCode(200)
-            .body("$", hasSize(size));
+            .body("$", hasSize(size))
+            .body(matchesJsonSchemaInClasspath("schemas/loan-list-schema.json"));
     }
 
     private BigDecimal calculatePriceInstallment(BigDecimal amount, int installments) {

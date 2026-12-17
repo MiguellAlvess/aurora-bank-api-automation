@@ -1,4 +1,4 @@
-package br.com.miguel.aurorabank.tests;
+package br.com.miguelalves.aurora_bank_api_automation.tests;
 
 import static io.restassured.RestAssured.given;
 import static io.restassured.module.jsv.JsonSchemaValidator.matchesJsonSchemaInClasspath;
@@ -10,8 +10,8 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 
-import br.com.miguel.aurorabank.config.BaseTest;
-import br.com.miguel.aurorabank.entity.Customer;
+import br.com.miguelalves.aurora_bank_api_automation.config.BaseTest;
+import br.com.miguelalves.aurora_bank_api_automation.entity.Customer;
 import io.restassured.http.ContentType;
 import io.restassured.response.ValidatableResponse;
 import org.testng.annotations.BeforeClass;

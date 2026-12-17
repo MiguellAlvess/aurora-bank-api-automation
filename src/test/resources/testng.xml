@@ -3,9 +3,9 @@
 <suite name="Aurora Bank API Test Suite" parallel="none">
     <test name="Loan tests">
         <classes>
-            <class name="br.com.miguel.aurorabank.tests.LoanScheduleTest"/>
-            <class name="br.com.miguel.aurorabank.tests.LoanSimulationTest"/>
-            <class name="br.com.miguel.aurorabank.tests.LoanRequestTest"/>
+            <class name="br.com.miguelalves.aurora_bank_api_automation.tests.LoanScheduleTest"/>
+            <class name="br.com.miguelalves.aurora_bank_api_automation.tests.LoanSimulationTest"/>
+            <class name="br.com.miguelalves.aurora_bank_api_automation.tests.LoanRequestTest"/>
         </classes>
     </test>
 </suite>
