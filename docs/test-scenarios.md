@@ -112,3 +112,46 @@ O exemplo de R$ 10.000,00 em 12x do README original coincide com o cálculo inde
 - `BaseTest` e classes de teste permanecem em `src/test/java` por dependerem do ciclo de vida do TestNG.
 - `ApiRequestSpecification` centraliza URL base, Content-Type, Accept e leitura decimal como `BigDecimal`.
 - A suíte permanece sequencial e restaura o relógio em `@AfterMethod(alwaysRun = true)`.
+
+## Etapa 4 — Pagamento e antecipação de parcelas
+
+| ID | User Story | Cenário | Precondição | Entrada | Resultado esperado | Status HTTP | Método automatizado |
+|---|---|---|---|---|---|---|---|
+| AUR-154-42 | AUR-154 | Pagamento normal no vencimento ou em atraso | Empréstimo de R$ 1.000,00/1x e saldo acima da parcela | 15/02/2027 e 20/02/2027 | Débito de R$ 1.022,00, parcela paga e não antecipada | 200 | `shouldPayInstallmentOnOrAfterDueDate` |
+| AUR-154-43 | AUR-154 | Fronteira de saldo | Parcela contratada de R$ 1.022,00 | Saldos R$ 1.022,01; R$ 1.022,00; R$ 1.021,99 | Dois pagamentos aceitos e saldo inferior recusado sem efeitos | 200/422 | `shouldRespectAvailableBalanceWhenPayingInstallment` |
+| AUR-154-44 | AUR-154 | Pagamento duplicado | Parcela previamente paga | Segunda chamada para a mesma parcela | Recusa sem segundo débito; valor e data originais preservados | 422 | `shouldRejectAlreadyPaidInstallment` |
+| AUR-154-45 | AUR-154 | Pagamento pela conta de recebimento | Conta corrente creditada pela contratação e saldo suficiente | `contaId` da conta corrente | Pagamento permitido e débito exato | 200 | `shouldPayInstallmentUsingLoanDestinationAccount` |
+| AUR-154-46 | AUR-154 | Conta de pagamento inexistente | Empréstimo próprio em aberto | `contaId=Long.MAX_VALUE` | Conta não encontrada e parcela em aberto | 404 | `shouldRejectPaymentUsingNonexistentAccount` |
+| AUR-154-47 | AUR-154 | Conta de pagamento de outro cliente | Dois clientes e conta alheia com saldo | Conta do segundo cliente | Acesso negado, sem débito ou pagamento | 403 | `shouldRejectPaymentUsingAnotherCustomersAccount` |
+| AUR-154-48 | AUR-154 | Número de parcela inválido | Empréstimo com três parcelas | Parcelas 0 e 4 | Parcela não encontrada e cronograma inalterado | 404 | `shouldRejectPaymentForNonexistentInstallment` |
+| AUR-154-49 | AUR-154 | Empréstimo inexistente | Conta própria válida | `id=Long.MAX_VALUE` | Empréstimo não encontrado, sem pagamento | 404 | `shouldRejectPaymentForNonexistentLoan` |
+| AUR-154-50 | AUR-154 | Empréstimo de outro cliente | Cliente autenticado com conta própria | ID de empréstimo alheio | Acesso negado e saldo inalterado | 403 | `shouldRejectPaymentForAnotherCustomersLoan` |
+| AUR-154-51 | AUR-154 | Pagamento não autenticado | Empréstimo, parcela e conta válidos | Token ausente ou inválido | Requisição rejeitada e parcela em aberto | 401 | `shouldRejectUnauthenticatedPayment` |
+| AUR-154-52 | AUR-153/AUR-154 | Pagamento fora do horário comercial | Contratação feita às 10h | Pagamento às 20h | Pagamento disponível e não antecipado | 200 | `shouldAllowPaymentOutsideBusinessHours` |
+| AUR-154-53 | AUR-154 | Quitação | Empréstimo de R$ 1.000,00 em 2x | Pagamento sucessivo das duas parcelas | Após a primeira permanece `ATIVO`; após a última fica `QUITADO` | 200 | `shouldSettleLoanAfterLastInstallmentPayment` |
+| AUR-154-54 | AUR-150/AUR-154 | Liberação de renda após quitação | Renda R$ 10.219,95 e empréstimo ativo de R$ 1.000,00/1x | Mesma simulação antes e depois de quitar | Reprovada antes e aprovada depois da quitação | 200 | `shouldReleaseIncomeCommitmentAfterLoanSettlement` |
+| AUR-155-55 | AUR-155 | Antecipação por meses restantes | Terceira parcela com vencimento em 15/04/2027 | Pagamento com 1, 2 e 3 meses de antecedência | Desconto independente, débito exato e `antecipada=true` | 200 | `shouldCalculatePrepaymentBasedOnMonthsRemaining` |
+| AUR-155-56 | AUR-155 | Transição para antecipação | Terceira parcela vence em 15/04/2027 | Pagamento em 16/03 e 15/03 | Menos de um mês é normal; exatamente um mês é antecipação | 200 | `shouldDistinguishNormalPaymentFromPrepayment` |
+| AUR-155-57 | AUR-155 | Saldo da antecipação | Antecipação de dois meses calculada | Saldo exato e um centavo abaixo do valor descontado | Saldo exato aceito; saldo inferior recusado sem efeitos | 200/422 | `shouldUseDiscountedAmountWhenCheckingPrepaymentBalance` |
+| AUR-155-58 | AUR-155 | Antecipação repetida | Parcela antecipada e paga | Segunda chamada para a mesma parcela | Recusa sem novo débito; valor, data e indicador preservados | 422 | `shouldRejectRepeatedPrepayment` |
+
+### Cálculos financeiros da Etapa 4
+
+O pagamento normal utiliza como expectativa o valor contratado pela Tabela Price com taxa mensal de `0,022`,
+`MathContext.DECIMAL128` nos cálculos intermediários e `RoundingMode.HALF_UP` em duas casas. Para R$ 1.000,00 em
+uma parcela, o valor contratado é R$ 1.022,00.
+
+A antecipação é calculada independentemente por
+`valor antecipado = valor da parcela / (1 + 0,022) ^ meses`, com o mesmo contexto e arredondamento somente ao final.
+O exemplo do README original de R$ 957,25 antecipado por três meses resulta matematicamente em R$ 896,75.
+
+### Divergências e limitações da Etapa 4
+
+- O serviço original recalcula pagamentos normais com taxa de `0,044`, resultando em valor diferente da parcela
+  contratada a `0,022`. A AUR-154 exige o valor contratado; as asserções preservam esse resultado esperado.
+- O serviço usa meses completos de `ChronoUnit.MONTHS` entre a data atual e o vencimento. Os testes usam o mesmo dia
+  do mês para tornar um, dois e três meses inequívocos, além da fronteira de menos de um mês.
+- O cenário de liberação de renda após quitação depende do comprometimento acumulado. Como a implementação não soma
+  empréstimos ativos, a simulação anterior à quitação tende a revelar a divergência já registrada na Etapa 2.
+- Não existe endpoint para excluir pagamentos ou empréstimos. Cada fluxo utiliza cliente e contas exclusivos.
+- Conta bloqueada ou encerrada não é testada porque a API não oferece operação suportada para preparar esse estado.

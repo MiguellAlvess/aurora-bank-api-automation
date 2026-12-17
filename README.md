@@ -71,6 +71,7 @@ Uma classe específica:
 ./mvnw -Dtest=LoanScheduleTest test
 ./mvnw -Dtest=LoanSimulationTest test
 ./mvnw -Dtest=LoanRequestTest,LoanScheduleTest test
+./mvnw -Dtest=InstallmentPaymentTest,InstallmentPrepaymentTest test
 ```
 
 No Windows, substitua `./mvnw` por `mvnw.cmd`. Os relatórios do Surefire são gerados em
@@ -155,6 +156,33 @@ Os cenários implementados estão documentados em [docs/test-scenarios.md](docs/
 | AUR-152 | Contratação aprovada | Saldo final igual ao saldo inicial mais o valor contratado |
 | AUR-152/AUR-153 | Contratação recusada por regra, conta, credencial ou horário | Nenhum crédito ou empréstimo criado |
 
+### Pagamento de parcelas — AUR-154
+
+| User Story | Cenário | Resultado esperado |
+|---|---|---|
+| AUR-154 | Pagamento no vencimento e após o vencimento | Valor contratado debitado, sem antecipação |
+| AUR-154 | Saldo um centavo acima ou exatamente igual à parcela | Pagamento permitido |
+| AUR-154 | Saldo um centavo abaixo da parcela | HTTP 422, sem débito ou alteração da parcela |
+| AUR-154 | Segunda tentativa sobre parcela paga | HTTP 422 e ausência de segundo débito |
+| AUR-154 | Conta de recebimento ou outra conta própria | Pagamento permitido com conta ativa |
+| AUR-154 | Conta inexistente ou de outro cliente | Operação recusada sem débito |
+| AUR-154 | Empréstimo ou parcela inexistente e empréstimo alheio | Operação recusada sem efeitos financeiros |
+| AUR-154 | Sem token ou com token inválido | HTTP 401 |
+| AUR-154 | Pagamento às 20h | Disponível fora da janela de contratação |
+| AUR-154 | Pagamento de todas as parcelas | Empréstimo passa de `ATIVO` para `QUITADO` |
+
+### Antecipação de parcelas — AUR-155
+
+| User Story | Cenário | Resultado esperado |
+|---|---|---|
+| AUR-155 | Antecipação em um, dois e três meses | Desconto calculado por `parcela / (1 + 0,022)^meses` |
+| AUR-155 | Menos de um mês até o vencimento | Pagamento normal, sem desconto de antecipação |
+| AUR-155 | Exatamente um mês até o vencimento | Parcela identificada como antecipada |
+| AUR-155 | Saldo igual ao valor com desconto | Antecipação permitida mesmo abaixo do valor original |
+| AUR-155 | Saldo um centavo abaixo do valor com desconto | HTTP 422 sem débito ou antecipação indevida |
+| AUR-155 | Segunda tentativa sobre parcela antecipada | HTTP 422, preservando valor e data originais |
+| AUR-150/AUR-154 | Simulação antes e depois da quitação | Quitação libera o comprometimento de renda |
+
 ### Schema Validation
 
 | User Story | Cenário | Resultado esperado |
@@ -164,6 +192,7 @@ Os cenários implementados estão documentados em [docs/test-scenarios.md](docs/
 | AUR-152 | Contratação e detalhe | Estrutura compartilhada de `loan-response-schema.json` |
 | AUR-151/AUR-152 | Lista de empréstimos | Array validado por `loan-list-schema.json`, com `$ref` para o schema do item |
 | AUR-152 | Lista de parcelas | Estrutura compatível com `loan-installments-schema.json` |
+| AUR-154/AUR-155 | Parcela aberta ou paga | Estrutura compartilhada de `installment-schema.json` |
 
 ## Escopo atual
 
@@ -183,9 +212,12 @@ O projeto cobre:
 - crédito integral na conta selecionada e persistência do empréstimo;
 - geração determinística do cronograma mensal, inclusive a partir do último dia do mês;
 - fronteiras da janela de contratação e ausência de efeitos fora do horário.
+- pagamento normal, validação de saldo, duplicidade e quitação;
+- antecipação de um a três meses, desconto financeiro e persistência;
+- integração entre quitação e comprometimento de renda.
 
 Cadastro, login e abertura de conta são recursos de preparação, não coberturas funcionais completas desses módulos.
-Pagamento, antecipação e acompanhamento completo permanecem fora do escopo atual.
+O acompanhamento completo de empréstimos permanece fora do escopo atual.
 
 ## Observações de contrato
 
@@ -206,6 +238,8 @@ Pagamento, antecipação e acompanhamento completo permanecem fora do escopo atu
 - POST `/api/emprestimos` e GET `/api/emprestimos/{id}` retornam o mesmo DTO e usam o schema compartilhado
   `loan-response-schema.json`. A lista de parcelas usa `loan-installments-schema.json`.
 - GET `/api/emprestimos` utiliza `loan-list-schema.json`, cujo item referencia `loan-response-schema.json`.
+- Respostas de pagamento normal e antecipação usam o mesmo `installment-schema.json`; a listagem de parcelas
+  referencia esse schema para evitar duplicação.
 
 ## Limitações conhecidas
 
@@ -214,3 +248,5 @@ Pagamento, antecipação e acompanhamento completo permanecem fora do escopo atu
 - O relógio é global e compartilhado; por isso a suíte é sequencial e o restaura após cada teste que o altera.
 - A implementação consultada não soma empréstimos ativos no comprometimento, não valida a senha da contratação e não
   exige motivo acima de R$ 20.000,00. As expectativas continuam fundamentadas nas User Stories.
+- O pagamento normal é recalculado pela implementação com taxa de 4,4%, embora a AUR-154 determine o débito do valor
+  contratado a 2,2%. Os testes preservam o valor previsto no contrato.
