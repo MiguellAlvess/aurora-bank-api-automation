@@ -1,7 +1,7 @@
 # Aurora Bank API Automation
 
 Projeto independente de automação de testes da API Aurora Bank. O escopo atual cobre a política de crédito, a
-simulação de empréstimos e a disponibilidade de horário, conforme as User Stories AUR-150, AUR-151 e AUR-153.
+simulação e contratação de empréstimos e a disponibilidade de horário, conforme as User Stories AUR-150 a AUR-153.
 
 ## Tecnologias
 
@@ -45,11 +45,11 @@ AURORA_BASE_URL=http://localhost:8080 ./mvnw clean test
 ```text
 src/test/java/br/com/miguel/aurorabank/
 ├── config/       # configuração compartilhada dos testes
-├── entity/       # massas de cliente e simulação
+├── entity/       # massas de cliente, simulação e contratação
 ├── helpers/      # preparação de cliente, autenticação, conta, empréstimo e relógio
-└── tests/        # testes de horário, simulação e política de crédito
+└── tests/        # testes de horário, simulação, contratação e política de crédito
 src/test/resources/
-├── schemas/      # schemas das respostas de horário e simulação
+├── schemas/      # schemas de horário, simulação, empréstimo e parcelas
 └── testng.xml    # suíte TestNG sem paralelismo
 docs/
 └── test-scenarios.md
@@ -68,6 +68,7 @@ Uma classe específica:
 ```bash
 ./mvnw -Dtest=LoanScheduleTest test
 ./mvnw -Dtest=LoanSimulationTest test
+./mvnw -Dtest=LoanRequestTest,LoanScheduleTest test
 ```
 
 No Windows, substitua `./mvnw` por `mvnw.cmd`. Os relatórios do Surefire são gerados em
@@ -90,9 +91,15 @@ O projeto cobre:
 - aprovação, reprovação financeira, validações de entrada e autenticação da simulação;
 - disponibilidade da simulação fora do horário comercial;
 - ausência de movimentação de saldo ou criação de empréstimo após simular.
+- contratação em conta corrente e poupança próprias;
+- confirmação de credenciais e justificativa para valores superiores a R$ 20.000,00;
+- rejeição por conta inválida, conta de outro cliente e política de crédito;
+- crédito integral na conta selecionada e persistência do empréstimo;
+- geração determinística do cronograma mensal, inclusive a partir do último dia do mês;
+- fronteiras da janela de contratação e ausência de efeitos fora do horário.
 
-Cadastro, login, abertura de conta e contratação auxiliar são recursos de preparação, não coberturas funcionais
-completas desses módulos. Contratação, pagamento, antecipação e acompanhamento permanecem fora do escopo atual.
+Cadastro, login e abertura de conta são recursos de preparação, não coberturas funcionais completas desses módulos.
+Pagamento, antecipação e acompanhamento completo permanecem fora do escopo atual.
 
 ## Observações de contrato
 
@@ -107,3 +114,8 @@ completas desses módulos. Contratação, pagamento, antecipação e acompanhame
   aceite da AUR-153 afirma que ela permanece disponível. Os testes priorizam o critério de aceite.
 - A AUR-150 exige comprometimento acumulado, mas a implementação consultada compara somente a nova parcela com o
   limite de renda. O teste mantém o resultado esperado pelo requisito para evidenciar essa divergência.
+- O status inicial exposto pelo contrato é `ATIVO`, representação técnica do empréstimo em andamento.
+- A AUR-152 exige confirmação de senha e motivo acima de R$ 20.000,00. A implementação consultada não valida a senha
+  recebida e não aplica a obrigatoriedade condicional do motivo. Os testes preservam as expectativas da User Story.
+- POST `/api/emprestimos` e GET `/api/emprestimos/{id}` retornam o mesmo DTO e usam o schema compartilhado
+  `loan-response-schema.json`. A lista de parcelas usa `loan-installments-schema.json`.

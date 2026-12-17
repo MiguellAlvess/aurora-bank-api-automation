@@ -64,3 +64,42 @@ O exemplo de R$ 10.000,00 em 12x do README original coincide com o cálculo inde
   cada cenário que altera estado.
 - A execução funcional desta etapa ainda não foi confirmada porque a API estava indisponível em `localhost:8080`
   durante a implementação. Não há resultados de aprovação ou reprovação inventados nesta documentação.
+
+## Etapa 3 — Contratação de empréstimos
+
+| ID | User Story | Cenário | Precondição | Entrada | Resultado esperado | Status HTTP | Método automatizado |
+|---|---|---|---|---|---|---|---|
+| AUR-153-25 | AUR-153 | Um segundo após a abertura | Cliente autenticado e relógio fixo | 08:00:01 | Consulta informa `permitido=true` | 200 | `shouldReturnExpectedPermissionAccordingToBusinessHours` |
+| AUR-153-26 | AUR-153 | Um segundo após o fechamento | Cliente autenticado e relógio fixo | 19:00:01 | Consulta informa `permitido=false` e mensagem de bloqueio | 200 | `shouldReturnExpectedPermissionAccordingToBusinessHours` |
+| AUR-152-27 | AUR-152 | Contratação convencional e crédito | Cliente com renda de R$ 100.000,00 e conta corrente sem saldo | R$ 10.000,00 em 12x, sem motivo | Empréstimo `ATIVO`, saldo acrescido em R$ 10.000,00, lista e detalhe consistentes | 201 | `shouldContractLoanWithValidDataAndCreditSelectedAccount` |
+| AUR-152-28 | AUR-152 | Contratação acima de R$ 20.000,00 | Cliente aprovável e conta própria | R$ 25.000,00 em 48x, motivo “Reforma da residência” | Contratação criada com motivo persistido | 201 | `shouldContractLoanAboveTwentyThousandWithReason` |
+| AUR-152-29 | AUR-152 | Limite sem justificativa | Cliente aprovável e conta própria | R$ 20.000,00 em 48x, sem motivo | Contratação aceita porque o valor não ultrapassa o limite | 201 | `shouldAcceptLoanOfExactlyTwentyThousandWithoutReason` |
+| AUR-152-30 | AUR-152 | Primeiro centavo com justificativa | Cliente aprovável e conta própria | R$ 20.000,01 em 48x, motivo válido | Contratação aceita e motivo persistido | 201 | `shouldAcceptLoanImmediatelyAboveThresholdWithReason` |
+| AUR-152-31 | AUR-152 | Justificativa obrigatória | Cliente aprovável e conta própria | R$ 20.000,01, motivo ausente ou vazio | Recusa sem empréstimo e sem crédito | 422 | `shouldRequireReasonForLoansAboveTwentyThousand` |
+| AUR-152-32 | AUR-152 | Credenciais incorretas | Cliente e conta exclusivos | E-mail incorreto ou senha incorreta | Recusa com mensagem de credenciais, sem efeitos | 422 | `shouldRejectLoanWithIncorrectCredentials` |
+| AUR-152-33 | AUR-152 | E-mail de outro cliente | Dois clientes exclusivos | E-mail do segundo cliente com token e conta do primeiro | Recusa sem empréstimo e sem crédito | 422 | `shouldRejectLoanWithAnotherCustomersEmail` |
+| AUR-152-34 | AUR-152 | E-mail ausente | Cliente autenticado e conta própria | Corpo sem `email` | Erro de validação no campo `email`, sem efeitos | 400 | `shouldRejectLoanWhenEmailIsMissing` |
+| AUR-152-35 | AUR-152 | Senha ausente | Cliente autenticado e conta própria | Corpo sem `senha` | Recusa da confirmação de credenciais, sem efeitos | 422 | `shouldRejectLoanWhenPasswordIsMissing` |
+| AUR-152-36 | AUR-152 | Crédito em poupança própria | Cliente aprovável e conta poupança ativa | R$ 10.000,00 em 12x | Contratação criada para a conta poupança escolhida | 201 | `shouldContractLoanToOwnSavingsAccount` |
+| AUR-152-37 | AUR-152 | Conta inexistente | Cliente autenticado | `contaId=Long.MAX_VALUE` | Conta não encontrada; nenhum empréstimo ou crédito | 404 | `shouldRejectLoanForNonexistentAccount` |
+| AUR-152-38 | AUR-152 | Conta de outro cliente | Dois clientes com contas próprias | Primeiro cliente informa a conta do segundo | Acesso negado e nenhum crédito na conta alheia | 403 | `shouldRejectLoanForAnotherCustomersAccount` |
+| AUR-152-39 | AUR-150/AUR-152 | Política de crédito na contratação | Cliente com renda de R$ 5.000,00 | R$ 10.000,00 em 1x | Simulação reprovada e contratação recusada sem efeitos | 422 | `shouldRejectLoanWhenCreditPolicyIsNotSatisfied` |
+| AUR-152-40 | AUR-152 | Cronograma mensal | Contratação fixada em 31/01/2027 às 12h | R$ 10.000,00 em 3x | Vencimentos em 28/02, 31/03 e 30/04; parcelas sequenciais, iguais e em aberto | 201/200 | `shouldGenerateMonthlyInstallmentsAfterContract` |
+| AUR-153-41 | AUR-152/AUR-153 | Contratação nas fronteiras de horário | Cliente aprovável, conta própria e relógio fixo | 07:59:59; 08:00:00; 18:59:59; 19:00:00 | Permitida dentro de `[08:00,19:00)`; bloqueada fora, sem alteração de saldo ou registros | 201/422 | `shouldRespectBusinessHoursWhenContractingLoan` |
+
+### Contratos e divergências da Etapa 3
+
+- O status inicial retornado é `ATIVO`, representação técnica do empréstimo em andamento descrito pela AUR-152.
+- O DTO aceita conta corrente e poupança; ambas são válidas quando próprias e `ATIVA`.
+- O POST de contratação e o GET de detalhe retornam `EmprestimoResponse` e compartilham
+  `loan-response-schema.json`. O cronograma usa `loan-installments-schema.json`.
+- A AUR-152 exige confirmação de e-mail e senha. O serviço consultado valida somente o e-mail e ignora completamente
+  `senha`; o DTO também não marca esse campo como obrigatório. Os cenários de senha preservam a expectativa da User
+  Story e devem revelar o defeito quando executados contra a API.
+- A AUR-152 exige motivo para valores superiores a R$ 20.000,00, mas o serviço apenas armazena o texto recebido e não
+  recusa motivo ausente ou vazio. O cenário AUR-152-31 preserva o critério de aceite.
+- Não existe operação pública para bloquear ou encerrar uma conta. Por isso, o estado de conta inativa não foi criado
+  artificialmente e não faz parte desta etapa.
+- A aplicação não disponibiliza exclusão de empréstimos. Cada cenário que altera estado utiliza um cliente exclusivo.
+- Na linha de base e durante esta implementação, a API permaneceu indisponível em `localhost:8080`. Assim, os
+  resultados funcionais da Etapa 3 ainda não foram confirmados e nenhum resultado foi inventado.
