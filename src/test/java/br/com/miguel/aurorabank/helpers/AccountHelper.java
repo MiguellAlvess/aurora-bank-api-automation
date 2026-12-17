@@ -17,10 +17,18 @@ public class AccountHelper {
     }
 
     public Long openCheckingAccount(String authorization) {
+        return openAccount(authorization, "CORRENTE");
+    }
+
+    public Long openSavingsAccount(String authorization) {
+        return openAccount(authorization, "POUPANCA");
+    }
+
+    private Long openAccount(String authorization, String type) {
         return given()
             .spec(requestSpec)
             .header("Authorization", authorization)
-            .body(Map.of("tipo", "CORRENTE"))
+            .body(Map.of("tipo", type))
         .when()
             .post("/api/contas")
         .then()
