@@ -5,6 +5,7 @@
         <classes>
             <class name="br.com.miguel.aurorabank.tests.LoanScheduleTest"/>
             <class name="br.com.miguel.aurorabank.tests.LoanSimulationTest"/>
+            <class name="br.com.miguel.aurorabank.tests.LoanRequestTest"/>
         </classes>
     </test>
 </suite>

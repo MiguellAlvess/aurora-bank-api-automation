@@ -1,0 +1,34 @@
+{
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "required": [
+        "id",
+        "contaId",
+        "numeroConta",
+        "valor",
+        "parcelas",
+        "taxaMensal",
+        "valorParcela",
+        "valorTotal",
+        "status",
+        "parcelasPagas",
+        "contratadoEm"
+    ],
+    "properties": {
+        "id": { "type": "integer" },
+        "contaId": { "type": "integer" },
+        "numeroConta": { "type": "string" },
+        "valor": { "type": "number" },
+        "parcelas": { "type": "integer", "minimum": 1, "maximum": 48 },
+        "taxaMensal": { "type": "number" },
+        "valorParcela": { "type": "number" },
+        "valorTotal": { "type": "number" },
+        "motivo": { "type": "string" },
+        "status": { "type": "string", "enum": ["ATIVO", "QUITADO"] },
+        "parcelasPagas": { "type": "integer", "minimum": 0 },
+        "contratadoEm": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T([01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d{1,9})?$"
+        }
+    }
+}
