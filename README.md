@@ -50,7 +50,7 @@ AURORA_BASE_URL=http://localhost:8080 ./mvnw clean test
 ```text
 src/main/java/br/com/miguelalves/aurora_bank_api_automation/
 ├── entity/                 # massas de cliente, simulação e contratação
-├── helpers/                # preparação de cliente, autenticação, conta, empréstimo e relógio
+├── helpers/                # preparação de dados, relógio e cálculos financeiros independentes
 └── requestSpecification/   # configuração HTTP compartilhada
 src/test/java/br/com/miguelalves/aurora_bank_api_automation/
 ├── config/                 # ciclo de vida e contexto compartilhado dos testes
