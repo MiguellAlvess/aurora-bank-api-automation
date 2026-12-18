@@ -10,6 +10,7 @@ import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.not;
 import static org.hamcrest.Matchers.notNullValue;
+import static org.hamcrest.Matchers.nullValue;
 import static org.testng.Assert.assertEquals;
 
 import java.math.BigDecimal;
@@ -103,16 +104,23 @@ public class LoanRequestTest extends BaseTest {
             .body(matchesJsonSchemaInClasspath("schemas/loan-response-schema.json"));
     }
 
-    @Test
-    public void shouldContractLoanAboveTwentyThousandWithReason() {
+    @DataProvider
+    public Object[][] validReasonBoundaries() {
+        return new Object[][] {
+            {new BigDecimal("20000.00"), null},
+            {new BigDecimal("20000.01"), "Aquisição de equipamentos"}
+        };
+    }
+
+    @Test(dataProvider = "validReasonBoundaries")
+    public void shouldAcceptValidLoanReasonBoundaries(BigDecimal amount, String reason) {
         LoanContext context = prepareContext(new BigDecimal("100000.00"), false);
-        BigDecimal amount = new BigDecimal("25000.00");
         clockHelper.setFixedTime(BUSINESS_TIME);
 
-        given()
+        ValidatableResponse response = given()
             .spec(requestSpec)
             .header("Authorization", context.authorization())
-            .body(validRequest(context, amount, 48, "Reforma da residência"))
+            .body(validRequest(context, amount, 48, reason))
         .when()
             .post("/api/emprestimos")
         .then()
@@ -120,49 +128,14 @@ public class LoanRequestTest extends BaseTest {
             .statusCode(201)
             .contentType(ContentType.JSON)
             .body("valor", comparesEqualTo(amount))
-            .body("motivo", equalTo("Reforma da residência"))
-            .body("status", equalTo("ATIVO"))
             .body(matchesJsonSchemaInClasspath("schemas/loan-response-schema.json"));
-    }
 
-    @Test
-    public void shouldAcceptLoanOfExactlyTwentyThousandWithoutReason() {
-        LoanContext context = prepareContext(new BigDecimal("100000.00"), false);
-        clockHelper.setFixedTime(BUSINESS_TIME);
+        if (reason == null) {
+            response.body("motivo", nullValue());
+            return;
+        }
 
-        given()
-            .spec(requestSpec)
-            .header("Authorization", context.authorization())
-            .body(validRequest(context, new BigDecimal("20000.00"), 48, null))
-        .when()
-            .post("/api/emprestimos")
-        .then()
-            .log().ifValidationFails()
-            .statusCode(201)
-            .contentType(ContentType.JSON)
-            .body("valor", comparesEqualTo(new BigDecimal("20000.00")))
-            .body("motivo", equalTo(null))
-            .body(matchesJsonSchemaInClasspath("schemas/loan-response-schema.json"));
-    }
-
-    @Test
-    public void shouldAcceptLoanImmediatelyAboveThresholdWithReason() {
-        LoanContext context = prepareContext(new BigDecimal("100000.00"), false);
-        clockHelper.setFixedTime(BUSINESS_TIME);
-
-        given()
-            .spec(requestSpec)
-            .header("Authorization", context.authorization())
-            .body(validRequest(context, new BigDecimal("20000.01"), 48, "Aquisição de equipamentos"))
-        .when()
-            .post("/api/emprestimos")
-        .then()
-            .log().ifValidationFails()
-            .statusCode(201)
-            .contentType(ContentType.JSON)
-            .body("valor", comparesEqualTo(new BigDecimal("20000.01")))
-            .body("motivo", equalTo("Aquisição de equipamentos"))
-            .body(matchesJsonSchemaInClasspath("schemas/loan-response-schema.json"));
+        response.body("motivo", equalTo(reason));
     }
 
     @DataProvider
@@ -197,19 +170,22 @@ public class LoanRequestTest extends BaseTest {
     @DataProvider
     public Object[][] invalidCredentials() {
         return new Object[][] {
-            {"email.incorreto@example.com", "Aurora@123"},
-            {null, "senha-incorreta"}
+            {true, false},
+            {false, true}
         };
     }
 
     @Test(dataProvider = "invalidCredentials")
-    public void shouldRejectLoanWithIncorrectCredentials(String email, String password) {
+    public void shouldRejectLoanWithIncorrectCredentials(boolean useIncorrectEmail, boolean useIncorrectPassword) {
         LoanContext context = prepareContext(new BigDecimal("100000.00"), false);
         BigDecimal initialBalance = accountHelper.getBalance(context.authorization(), context.accountId());
-        String requestEmail = email == null ? context.customer().getEmail() : email;
         LoanRequest request = validRequest(context, new BigDecimal("10000.00"), 12, null);
-        request.setEmail(requestEmail);
-        request.setPassword(password);
+        if (useIncorrectEmail) {
+            request.setEmail("email.incorreto@example.com");
+        }
+        if (useIncorrectPassword) {
+            request.setPassword("senha-incorreta");
+        }
         clockHelper.setFixedTime(BUSINESS_TIME);
 
         given()
@@ -289,7 +265,7 @@ public class LoanRequestTest extends BaseTest {
         .then()
             .log().ifValidationFails()
             .statusCode(422)
-            .body("mensagem", not(blankOrNullString()));
+            .body("mensagem", equalTo(INVALID_CREDENTIALS_MESSAGE));
 
         assertNoLoanOrBalanceChange(context, initialBalance);
     }

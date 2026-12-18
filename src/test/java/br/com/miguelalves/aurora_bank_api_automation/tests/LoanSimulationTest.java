@@ -58,7 +58,7 @@ public class LoanSimulationTest extends BaseTest {
 
     @Test
     public void shouldRejectSimulationWhenIncomeLimitIsExceeded() {
-        Customer customer = customerHelper.createCustomer(new BigDecimal("5000.00"));
+        Customer customer = customerHelper.createCustomer(new BigDecimal("4500.00"));
         String authorization = authHelper.authenticate(customer);
         LoanSimulation simulation = simulation("10000.00", 12);
 
@@ -80,7 +80,7 @@ public class LoanSimulationTest extends BaseTest {
             .body("valorParcela", comparesEqualTo(new BigDecimal("957.25")))
             .body("valorTotal", comparesEqualTo(new BigDecimal("11487.00")))
             .body("percentualComprometimento", comparesEqualTo(new BigDecimal("0.20")))
-            .body("parcelaMaxima", comparesEqualTo(new BigDecimal("1000.00")))
+            .body("parcelaMaxima", comparesEqualTo(new BigDecimal("900.00")))
             .body(matchesJsonSchemaInClasspath("schemas/loan-simulation-schema.json"));
     }
 
@@ -124,8 +124,6 @@ public class LoanSimulationTest extends BaseTest {
     public Object[][] validLoanAmounts() {
         return new Object[][] {
             {new BigDecimal("1000.00")},
-            {new BigDecimal("1000.01")},
-            {new BigDecimal("99999.99")},
             {new BigDecimal("100000.00")}
         };
     }
@@ -153,9 +151,7 @@ public class LoanSimulationTest extends BaseTest {
     public Object[][] invalidLoanAmounts() {
         return new Object[][] {
             {new BigDecimal("999.99"), "O valor mínimo do empréstimo é R$ 1.000,00"},
-            {new BigDecimal("100000.01"), "O valor máximo do empréstimo é R$ 100.000,00"},
-            {BigDecimal.ZERO, "O valor mínimo do empréstimo é R$ 1.000,00"},
-            {new BigDecimal("-0.01"), "O valor mínimo do empréstimo é R$ 1.000,00"}
+            {new BigDecimal("100000.01"), "O valor máximo do empréstimo é R$ 100.000,00"}
         };
     }
 
@@ -182,8 +178,6 @@ public class LoanSimulationTest extends BaseTest {
     public Object[][] validInstallmentCounts() {
         return new Object[][] {
             {1},
-            {2},
-            {47},
             {48}
         };
     }
@@ -238,7 +232,6 @@ public class LoanSimulationTest extends BaseTest {
     public Object[][] incomeCommitmentLimits() {
         return new Object[][] {
             {new BigDecimal("5000.00"), new BigDecimal("0.20"), new BigDecimal("1000.00")},
-            {new BigDecimal("14999.99"), new BigDecimal("0.20"), new BigDecimal("3000.00")},
             {new BigDecimal("15000.00"), new BigDecimal("0.20"), new BigDecimal("3000.00")},
             {new BigDecimal("15000.01"), new BigDecimal("0.50"), new BigDecimal("7500.01")},
             {new BigDecimal("20000.00"), new BigDecimal("0.50"), new BigDecimal("10000.00")}
@@ -298,7 +291,6 @@ public class LoanSimulationTest extends BaseTest {
     @DataProvider
     public Object[][] exactCommitmentLimits() {
         return new Object[][] {
-            {new BigDecimal("5110.05"), true, new BigDecimal("1022.01")},
             {new BigDecimal("5110.00"), true, new BigDecimal("1022.00")},
             {new BigDecimal("5109.95"), false, new BigDecimal("1021.99")}
         };

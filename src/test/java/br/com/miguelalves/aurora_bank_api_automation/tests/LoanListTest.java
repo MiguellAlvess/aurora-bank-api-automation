@@ -3,12 +3,10 @@ package br.com.miguelalves.aurora_bank_api_automation.tests;
 import static io.restassured.RestAssured.given;
 import static io.restassured.module.jsv.JsonSchemaValidator.matchesJsonSchemaInClasspath;
 import static org.hamcrest.Matchers.comparesEqualTo;
-import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.hamcrest.Matchers.empty;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.hasSize;
 import static org.testng.Assert.assertEquals;
-import static org.testng.Assert.assertFalse;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -70,23 +68,6 @@ public class LoanListTest extends BaseTest {
     }
 
     @Test
-    public void shouldListAllCustomerLoans() {
-        CustomerContext context = prepareCustomer();
-        Long firstLoanId = createLoanAt(context, new BigDecimal("1000.00"), LocalDateTime.of(2027, 1, 10, 10, 0));
-        Long secondLoanId = createLoanAt(context, new BigDecimal("1200.00"), LocalDateTime.of(2027, 1, 15, 10, 0));
-        Long thirdLoanId = createLoanAt(context, new BigDecimal("1400.00"), LocalDateTime.of(2027, 1, 20, 10, 0));
-
-        Response response = listLoans(context.authorization());
-        response.then()
-            .statusCode(200)
-            .body("$", hasSize(3))
-            .body(matchesJsonSchemaInClasspath("schemas/loan-list-schema.json"));
-
-        response.then().body("id", containsInAnyOrder(firstLoanId.intValue(), secondLoanId.intValue(),
-            thirdLoanId.intValue()));
-    }
-
-    @Test
     public void shouldListLoansFromNewestToOldest() {
         CustomerContext context = prepareCustomer();
         Long middleLoanId = createLoanAt(context, LOAN_AMOUNT, LocalDateTime.of(2027, 2, 15, 10, 0));
@@ -96,6 +77,8 @@ public class LoanListTest extends BaseTest {
         Response response = listLoans(context.authorization());
         List<Long> returnedIds = response.then()
             .statusCode(200)
+            .body("$", hasSize(3))
+            .body(matchesJsonSchemaInClasspath("schemas/loan-list-schema.json"))
             .extract()
             .jsonPath()
             .getList("id", Long.class);
@@ -123,9 +106,7 @@ public class LoanListTest extends BaseTest {
             .getList("id", Long.class);
 
         assertEquals(firstCustomerIds, List.of(firstLoanId));
-        assertFalse(firstCustomerIds.contains(secondLoanId));
         assertEquals(secondCustomerIds, List.of(secondLoanId));
-        assertFalse(secondCustomerIds.contains(firstLoanId));
     }
 
     @DataProvider

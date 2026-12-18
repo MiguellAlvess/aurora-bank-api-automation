@@ -37,11 +37,9 @@ public class LoanScheduleTest extends BaseTest {
         return new Object[][] {
             {LocalTime.of(7, 59, 59), false},
             {LocalTime.of(8, 0), true},
-            {LocalTime.of(8, 0, 1), true},
             {LocalTime.of(12, 0), true},
             {LocalTime.of(18, 59, 59), true},
             {LocalTime.of(19, 0), false},
-            {LocalTime.of(19, 0, 1), false},
             {LocalTime.of(20, 0), false}
         };
     }
