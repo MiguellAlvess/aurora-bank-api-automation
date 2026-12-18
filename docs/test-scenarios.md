@@ -64,6 +64,7 @@ O exemplo de R$ 10.000,00 em 12x do README original coincide com o cálculo inde
   simular continua disponível a qualquer hora. O cenário AUR-153-21 prioriza o critério de aceite.
 - A API não disponibiliza exclusão dos registros auxiliares. O isolamento é garantido com um cliente exclusivo em
   cada cenário que altera estado.
+
 ## AUR-152 — Contratação de empréstimos
 
 | ID         | User Story      | Cenário                               | Precondição                                                   | Entrada                                                 | Resultado esperado                                                                       | Status HTTP | Método automatizado                                       |
@@ -174,24 +175,3 @@ O exemplo do README original de R$ 957,25 antecipado por três meses resulta mat
 | AUR-156-81 | AUR-156         | Três endpoints GET                   | Ausência de efeitos colaterais | Empréstimo com três parcelas abertas                  | Consultas repetidas               | Saldo, parcelas, quantidade e status permanecem inalterados                     | 200         | `shouldNotChangeFinancialDataWhenQueryingLoans`      |
 | AUR-156-82 | AUR-156         | Parcelas com e sem `pagas`           | Acesso a parcelas alheias      | Cliente B usa empréstimo de A                         | Sem filtro, `true` e `false`      | Todos os acessos são negados sem dados financeiros                              | 403         | `shouldRejectAccessToAnotherCustomersInstallments`   |
 | AUR-156-83 | AUR-156         | `GET /api/emprestimos/{id}/parcelas` | Autenticação inválida          | Empréstimo válido                                     | Nenhum token ou JWT inválido      | Requisição recusada com mensagem de autenticação                                | 401         | `shouldRejectUnauthenticatedInstallmentList`         |
-
-### Contratos, reutilização e divergências
-
-- `GET /api/emprestimos` e `GET /api/emprestimos/{id}/parcelas` retornam arrays diretamente. O detalhe retorna
-  `EmprestimoResponse`, sem objeto externo de paginação.
-- `loan-list-schema.json` referencia `loan-response-schema.json`; `loan-installments-schema.json` referencia
-  `installment-schema.json`. Os mesmos schemas validam listas vazias e filtros, sem duplicação por cenário.
-- A User Story exige ordenação pela recência da contratação, enquanto o repositório original consulta por ID
-  decrescente. O cenário controla datas distintas e preserva a expectativa cronológica do requisito.
-- O valor normal exibido para uma parcela em aberto utiliza internamente a taxa de fatura de 4,4%. Os testes esperam
-  o valor contratado a 2,2%, conforme AUR-154, e devem revelar a divergência tanto no pagamento quanto na consulta.
-- A API não oferece limpeza de empréstimos ou pagamentos. Cada cenário usa clientes exclusivos e a suíte permanece
-  sequencial por causa do relógio global.
-
-## Resultados de execução e limitações do ambiente
-
-- A API estava indisponível em `localhost:8080` na última validação.
-- A suíte completa descobriu 136 casos: 126 falharam por conexão recusada e 10 foram ignorados após falhas de
-  preparação.
-- A compilação dos escopos `main` e `test` foi concluída com sucesso.
-- Nenhum cenário funcional é apresentado como aprovado sem uma execução contra a aplicação disponível.
