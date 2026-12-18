@@ -1,7 +1,12 @@
 # Aurora Bank API Automation
 
-Projeto independente de automação de testes da API Aurora Bank. O escopo atual cobre a política de crédito, a
-simulação e contratação de empréstimos e a disponibilidade de horário, conforme as User Stories AUR-150 a AUR-153.
+Projeto independente de automação de testes da API Aurora Bank. O escopo cobre o módulo de empréstimos das User
+Stories AUR-150 a AUR-156: política de crédito, simulação, contratação, horário, pagamento, antecipação e consultas.
+
+## Objetivo
+
+Validar os contratos e as regras de negócio do módulo de empréstimos com cenários independentes, dados exclusivos,
+cálculos financeiros próprios, autorização entre clientes e JSON Schema Validation.
 
 ## Tecnologias
 
@@ -49,7 +54,7 @@ src/main/java/br/com/miguelalves/aurora_bank_api_automation/
 └── requestSpecification/   # configuração HTTP compartilhada
 src/test/java/br/com/miguelalves/aurora_bank_api_automation/
 ├── config/                 # ciclo de vida e contexto compartilhado dos testes
-└── tests/                  # testes de horário, simulação, contratação e política de crédito
+└── tests/                  # testes funcionais das User Stories AUR-150 a AUR-156
 src/test/resources/
 ├── schemas/      # schemas de horário, simulação, empréstimo e parcelas
 └── testng.xml    # suíte TestNG sem paralelismo
@@ -72,6 +77,7 @@ Uma classe específica:
 ./mvnw -Dtest=LoanSimulationTest test
 ./mvnw -Dtest=LoanRequestTest,LoanScheduleTest test
 ./mvnw -Dtest=InstallmentPaymentTest,InstallmentPrepaymentTest test
+./mvnw -Dtest=LoanListTest,LoanSearchTest,InstallmentListTest test
 ```
 
 No Windows, substitua `./mvnw` por `mvnw.cmd`. Os relatórios do Surefire são gerados em
@@ -183,6 +189,24 @@ Os cenários implementados estão documentados em [docs/test-scenarios.md](docs/
 | AUR-155 | Segunda tentativa sobre parcela antecipada | HTTP 422, preservando valor e data originais |
 | AUR-150/AUR-154 | Simulação antes e depois da quitação | Quitação libera o comprometimento de renda |
 
+### Acompanhamento de empréstimos — AUR-156
+
+| Endpoint | Cenário | Resultado esperado |
+|---|---|---|
+| `GET /api/emprestimos` | Cliente sem empréstimos | HTTP 200, array vazio e schema válido |
+| `GET /api/emprestimos` | Um ou vários empréstimos | Dados preparados retornados do mais recente para o mais antigo |
+| `GET /api/emprestimos` | Dois clientes com empréstimos próprios | Cada cliente visualiza somente os próprios registros |
+| `GET /api/emprestimos/{id}` | Empréstimo ativo, parcialmente pago ou quitado | Detalhe representa corretamente o estado e a quantidade paga |
+| `GET /api/emprestimos/{id}` | ID inexistente ou empréstimo alheio | HTTP 404 ou 403, respectivamente |
+| Lista e detalhe | Mesmo empréstimo | Valor, parcelas, status e quantidade paga permanecem consistentes |
+| `GET /api/emprestimos/{id}/parcelas` | Cronograma com três parcelas | Numeração, vencimentos, valores e estados corretos |
+| Filtro `pagas=true` | Parcela normal e antecipada pagas | Retorna somente ambas as parcelas pagas |
+| Filtro `pagas=false` | Parcela em aberto ou empréstimo quitado | Retorna somente abertas ou array vazio após quitação |
+| Parcelas pagas | Pagamento normal e antecipação | Data, valor efetivo e indicador de antecipação corretos |
+| Parcelas em aberto | Vencimento atual, vencido e futuro | Valor atual e tipo `PAGAMENTO` ou `ANTECIPACAO` corretos |
+| Consultas GET | Antes e depois das consultas | Saldo, parcelas, status e quantidade de empréstimos inalterados |
+| Três endpoints de consulta | Sem token, token inválido ou fora do horário | Autenticação obrigatória; consultas autenticadas disponíveis às 20h |
+
 ### Schema Validation
 
 | User Story | Cenário | Resultado esperado |
@@ -190,8 +214,8 @@ Os cenários implementados estão documentados em [docs/test-scenarios.md](docs/
 | AUR-153 | Resposta de disponibilidade | Estrutura compatível com `loan-schedule-schema.json` |
 | AUR-151 | Resposta de simulação | Estrutura compatível com `loan-simulation-schema.json` |
 | AUR-152 | Contratação e detalhe | Estrutura compartilhada de `loan-response-schema.json` |
-| AUR-151/AUR-152 | Lista de empréstimos | Array validado por `loan-list-schema.json`, com `$ref` para o schema do item |
-| AUR-152 | Lista de parcelas | Estrutura compatível com `loan-installments-schema.json` |
+| AUR-151/AUR-152/AUR-156 | Lista de empréstimos | Array validado por `loan-list-schema.json`, com `$ref` para o schema do item |
+| AUR-152/AUR-156 | Lista de parcelas com ou sem filtro | Array validado por `loan-installments-schema.json` |
 | AUR-154/AUR-155 | Parcela aberta ou paga | Estrutura compartilhada de `installment-schema.json` |
 
 ## Escopo atual
@@ -214,10 +238,12 @@ O projeto cobre:
 - fronteiras da janela de contratação e ausência de efeitos fora do horário.
 - pagamento normal, validação de saldo, duplicidade e quitação;
 - antecipação de um a três meses, desconto financeiro e persistência;
-- integração entre quitação e comprometimento de renda.
+- integração entre quitação e comprometimento de renda;
+- listagem e detalhe de empréstimos ativos, parcialmente pagos e quitados;
+- ordenação, isolamento entre clientes, filtros de parcelas e valores atuais para pagamento;
+- integridade das consultas e disponibilidade fora do horário comercial.
 
 Cadastro, login e abertura de conta são recursos de preparação, não coberturas funcionais completas desses módulos.
-O acompanhamento completo de empréstimos permanece fora do escopo atual.
 
 ## Observações de contrato
 
@@ -240,6 +266,9 @@ O acompanhamento completo de empréstimos permanece fora do escopo atual.
 - GET `/api/emprestimos` utiliza `loan-list-schema.json`, cujo item referencia `loan-response-schema.json`.
 - Respostas de pagamento normal e antecipação usam o mesmo `installment-schema.json`; a listagem de parcelas
   referencia esse schema para evitar duplicação.
+- Os três endpoints da AUR-156 retornam arrays ou objetos diretamente, sem objeto externo de paginação.
+- A implementação ordena a listagem por ID decrescente. O teste controla as datas e exige a ordem cronológica
+  definida pela User Story, sem reordenar a resposta.
 
 ## Limitações conhecidas
 
@@ -250,3 +279,6 @@ O acompanhamento completo de empréstimos permanece fora do escopo atual.
   exige motivo acima de R$ 20.000,00. As expectativas continuam fundamentadas nas User Stories.
 - O pagamento normal é recalculado pela implementação com taxa de 4,4%, embora a AUR-154 determine o débito do valor
   contratado a 2,2%. Os testes preservam o valor previsto no contrato.
+- A API estava indisponível em `localhost:8080` durante a implementação da AUR-156. A compilação foi validada, mas os
+  resultados funcionais desta etapa não são apresentados como aprovados. A execução final descobriu 136 casos:
+  126 falharam por conexão recusada e 10 foram ignorados após falhas de preparação.

@@ -155,3 +155,50 @@ O exemplo do README original de R$ 957,25 antecipado por três meses resulta mat
   empréstimos ativos, a simulação anterior à quitação tende a revelar a divergência já registrada na Etapa 2.
 - Não existe endpoint para excluir pagamentos ou empréstimos. Cada fluxo utiliza cliente e contas exclusivos.
 - Conta bloqueada ou encerrada não é testada porque a API não oferece operação suportada para preparar esse estado.
+
+## Etapa 5 — Acompanhamento de empréstimos e parcelas
+
+| ID | User Story | Endpoint | Cenário | Precondição | Dados relevantes | Resultado esperado | Status HTTP | Método automatizado |
+|---|---|---|---|---|---|---|---|---|
+| AUR-156-59 | AUR-156 | `GET /api/emprestimos` | Lista vazia | Cliente exclusivo sem empréstimos | Sem registros preparados | Array vazio e schema válido | 200 | `shouldReturnEmptyLoanListForCustomerWithoutLoans` |
+| AUR-156-60 | AUR-156 | `GET /api/emprestimos` | Um empréstimo | Cliente com empréstimo conhecido | R$ 1.000,00 em 12x | ID, conta, valor, parcelas, status, quantidade paga e data correspondem à massa | 200 | `shouldListPreparedCustomerLoan` |
+| AUR-156-61 | AUR-156 | `GET /api/emprestimos` | Múltiplos empréstimos | Cliente com renda suficiente | Três contratos em datas distintas | Todos os IDs preparados são retornados | 200 | `shouldListAllCustomerLoans` |
+| AUR-156-62 | AUR-156 | `GET /api/emprestimos` | Ordenação cronológica | Contratos nos dias 10, 15 e 20 | Relógio controlado, sem `sleep` | Ordem terceiro, segundo e primeiro, sem ordenar a resposta no teste | 200 | `shouldListLoansFromNewestToOldest` |
+| AUR-156-63 | AUR-156 | `GET /api/emprestimos` | Isolamento entre clientes | Clientes A e B com empréstimos próprios | Tokens e IDs exclusivos | Cada lista contém somente o empréstimo do cliente autenticado | 200 | `shouldOnlyListAuthenticatedCustomerLoans` |
+| AUR-156-64 | AUR-156 | `GET /api/emprestimos` | Autenticação inválida | Nenhum token ou JWT inválido | Dois casos parametrizados | Requisição recusada com mensagem de autenticação | 401 | `shouldRejectUnauthenticatedLoanList` |
+| AUR-156-65 | AUR-156 | `GET /api/emprestimos/{id}` | Empréstimo ativo | Contrato de R$ 1.000,00 em 3x | Taxa 0,022 e Tabela Price | Detalhe completo, status `ATIVO` e zero parcelas pagas | 200 | `shouldReturnActiveLoanDetails` |
+| AUR-156-66 | AUR-156 | `GET /api/emprestimos/{id}` | Parcialmente pago | Primeira de três parcelas paga | Uma parcela paga | Status `ATIVO` e `parcelasPagas=1` | 200 | `shouldReturnPartiallyPaidLoanDetails` |
+| AUR-156-67 | AUR-156 | `GET /api/emprestimos/{id}` | Empréstimo quitado | Duas parcelas pagas | Todas as parcelas pagas | Status `QUITADO` e `parcelasPagas=2` | 200 | `shouldReturnSettledLoanDetails` |
+| AUR-156-68 | AUR-156 | `GET /api/emprestimos/{id}` | Empréstimo inexistente | Cliente autenticado | `id=Long.MAX_VALUE` | Recurso não encontrado com mensagem contratual | 404 | `shouldReturnNotFoundForNonexistentLoan` |
+| AUR-156-69 | AUR-156 | `GET /api/emprestimos/{id}` | Empréstimo alheio | Cliente B usa o ID do cliente A | ID válido de outro cliente | Acesso negado sem dados financeiros | 403 | `shouldRejectAccessToAnotherCustomersLoan` |
+| AUR-156-70 | AUR-156 | Lista e detalhe | Consistência entre contratos | Empréstimo conhecido | Campos de mesma semântica | Valor, parcelas, status e quantidade paga são iguais | 200 | `shouldKeepLoanListAndDetailsConsistent` |
+| AUR-156-71 | AUR-156 | `GET /api/emprestimos/{id}` | Autenticação inválida | ID válido | Nenhum token ou JWT inválido | Requisição recusada antes de expor o empréstimo | 401 | `shouldRejectUnauthenticatedLoanSearch` |
+| AUR-153-72 | AUR-153/AUR-156 | Três endpoints GET | Consultas às 20h | Empréstimo preparado dentro do horário | Relógio às 20:00 | Lista, detalhe e parcelas continuam disponíveis | 200 | `shouldAllowLoanQueriesOutsideBusinessHours` |
+| AUR-156-73 | AUR-156 | `GET /api/emprestimos/{id}/parcelas` | Cronograma completo | Empréstimo em três parcelas | Contratação em 15/01/2027 | Três parcelas sequenciais, vencimentos mensais, valores e estados corretos | 200 | `shouldListLoanInstallments` |
+| AUR-156-74 | AUR-156 | Parcelas com e sem `pagas` | Filtros por situação | Uma parcela normal paga, uma antecipada e uma aberta | Sem filtro, `true` e `false` | Todos os números corretos; antecipada incluída entre as pagas | 200 | `shouldFilterPaidAndOpenInstallments` |
+| AUR-156-75 | AUR-156 | `?pagas=true` | Nenhuma parcela paga | Empréstimo recém-contratado | Filtro verdadeiro | Array vazio e schema válido | 200 | `shouldReturnEmptyPaidFilterWhenLoanHasNoPayments` |
+| AUR-156-76 | AUR-156 | `?pagas=false` | Nenhuma parcela aberta | Empréstimo quitado | Filtro falso | Array vazio e schema válido | 200 | `shouldReturnEmptyOpenFilterWhenLoanIsSettled` |
+| AUR-156-76A | AUR-156 | `GET /api/emprestimos/{id}/parcelas` | Empréstimo inexistente | Cliente autenticado | `id=Long.MAX_VALUE` | Recurso não encontrado com mensagem contratual | 404 | `shouldReturnNotFoundForNonexistentLoanInstallments` |
+| AUR-156-77 | AUR-156 | `?pagas=true` | Informações de pagamentos | Uma parcela normal e uma antecipada | Pagamentos em 15/02/2027 | Data, valor efetivo e indicador de antecipação persistidos | 200 | `shouldReturnNormalAndPrepaidInstallmentInformation` |
+| AUR-156-78 | AUR-156 | `?pagas=false` | Valor atual de pagamento | Parcela no vencimento, vencida ou dois meses futura | Três casos parametrizados | Meses, tipo e valor exato de pagamento ou antecipação | 200 | `shouldReturnCurrentInstallmentPaymentAmount` |
+| AUR-156-79 | AUR-156 | `?pagas=false` | Atualização pelo relógio | Mesma parcela consultada em janeiro e março | Três e um mês restantes | Valor antecipado é recalculado para a data atual | 200 | `shouldUpdateOpenInstallmentAmountWhenClockChanges` |
+| AUR-156-80 | AUR-156 | Três endpoints GET | Ausência de efeitos colaterais | Empréstimo com três parcelas abertas | Consultas repetidas | Saldo, parcelas, quantidade e status permanecem inalterados | 200 | `shouldNotChangeFinancialDataWhenQueryingLoans` |
+| AUR-156-81 | AUR-156 | Parcelas com e sem `pagas` | Acesso a parcelas alheias | Cliente B usa empréstimo de A | Sem filtro, `true` e `false` | Todos os acessos são negados sem dados financeiros | 403 | `shouldRejectAccessToAnotherCustomersInstallments` |
+| AUR-156-82 | AUR-156 | `GET /api/emprestimos/{id}/parcelas` | Autenticação inválida | Empréstimo válido | Nenhum token ou JWT inválido | Requisição recusada com mensagem de autenticação | 401 | `shouldRejectUnauthenticatedInstallmentList` |
+
+### Contratos, reutilização e divergências da Etapa 5
+
+- `GET /api/emprestimos` e `GET /api/emprestimos/{id}/parcelas` retornam arrays diretamente. O detalhe retorna
+  `EmprestimoResponse`, sem objeto externo de paginação.
+- `loan-list-schema.json` referencia `loan-response-schema.json`; `loan-installments-schema.json` referencia
+  `installment-schema.json`. Os mesmos schemas validam listas vazias e filtros, sem duplicação por cenário.
+- A User Story exige ordenação pela recência da contratação, enquanto o repositório original consulta por ID
+  decrescente. O cenário controla datas distintas e preserva a expectativa cronológica do requisito.
+- O valor normal exibido para uma parcela em aberto utiliza internamente a taxa de fatura de 4,4%. Os testes esperam
+  o valor contratado a 2,2%, conforme AUR-154, e devem revelar a divergência tanto no pagamento quanto na consulta.
+- A API não oferece limpeza de empréstimos ou pagamentos. Cada cenário usa clientes exclusivos e a suíte permanece
+  sequencial por causa do relógio global.
+- A API estava indisponível em `localhost:8080` durante a implementação. A linha de base executou 104 casos, com 94
+  falhas de conexão e 10 ignorados. Após a AUR-156, as três novas classes executaram 32 casos, todos impedidos por
+  conexão recusada. A suíte completa descobriu 136 casos, com 126 falhas de conexão e 10 ignorados; não há resultados
+  funcionais da AUR-156 declarados como aprovados.
