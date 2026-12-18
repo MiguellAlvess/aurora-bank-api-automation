@@ -8,6 +8,9 @@
             <class name="br.com.miguelalves.aurora_bank_api_automation.tests.LoanRequestTest"/>
             <class name="br.com.miguelalves.aurora_bank_api_automation.tests.InstallmentPaymentTest"/>
             <class name="br.com.miguelalves.aurora_bank_api_automation.tests.InstallmentPrepaymentTest"/>
+            <class name="br.com.miguelalves.aurora_bank_api_automation.tests.LoanListTest"/>
+            <class name="br.com.miguelalves.aurora_bank_api_automation.tests.LoanSearchTest"/>
+            <class name="br.com.miguelalves.aurora_bank_api_automation.tests.InstallmentListTest"/>
         </classes>
     </test>
 </suite>

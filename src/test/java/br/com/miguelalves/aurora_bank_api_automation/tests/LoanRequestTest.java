@@ -483,17 +483,18 @@ public class LoanRequestTest extends BaseTest {
         .then()
             .log().ifValidationFails();
 
-        if (expectedPermission) {
-            response.statusCode(201)
-                .body("status", equalTo("ATIVO"))
-                .body(matchesJsonSchemaInClasspath("schemas/loan-response-schema.json"));
-            BigDecimal finalBalance = accountHelper.getBalance(context.authorization(), context.accountId());
-            assertEquals(finalBalance.compareTo(initialBalance.add(amount)), 0);
-            assertLoanListHasSize(context.authorization(), 1);
-        } else {
+        if (!expectedPermission) {
             response.statusCode(422).body("mensagem", equalTo(OUTSIDE_BUSINESS_HOURS_MESSAGE));
             assertNoLoanOrBalanceChange(context, initialBalance);
+            return;
         }
+
+        response.statusCode(201)
+            .body("status", equalTo("ATIVO"))
+            .body(matchesJsonSchemaInClasspath("schemas/loan-response-schema.json"));
+        BigDecimal finalBalance = accountHelper.getBalance(context.authorization(), context.accountId());
+        assertEquals(finalBalance.compareTo(initialBalance.add(amount)), 0);
+        assertLoanListHasSize(context.authorization(), 1);
     }
 
     private LoanContext prepareContext(BigDecimal income, boolean savingsAccount) {

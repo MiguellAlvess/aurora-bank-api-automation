@@ -94,21 +94,22 @@ public class InstallmentPaymentTest extends BaseTest {
         .when()
             .post("/api/emprestimos/{id}/parcelas/{numero}/pagamento", context.loanId(), 1);
 
-        if (expectedSuccess) {
-            response.then()
-                .statusCode(200)
-                .body("valorPago", comparesEqualTo(expectedInstallment))
-                .body(matchesJsonSchemaInClasspath("schemas/installment-schema.json"));
-            assertEquals(accountHelper.getBalance(context.authorization(), context.paymentAccountId())
-                .compareTo(availableBalance.subtract(expectedInstallment)), 0);
-        } else {
+        if (!expectedSuccess) {
             response.then()
                 .statusCode(422)
                 .body("mensagem", equalTo("Saldo insuficiente para pagar a parcela"));
             assertEquals(accountHelper.getBalance(context.authorization(), context.paymentAccountId())
                 .compareTo(availableBalance), 0);
             assertInstallmentRemainsOpen(context, 1);
+            return;
         }
+
+        response.then()
+            .statusCode(200)
+            .body("valorPago", comparesEqualTo(expectedInstallment))
+            .body(matchesJsonSchemaInClasspath("schemas/installment-schema.json"));
+        assertEquals(accountHelper.getBalance(context.authorization(), context.paymentAccountId())
+            .compareTo(availableBalance.subtract(expectedInstallment)), 0);
     }
 
     @Test

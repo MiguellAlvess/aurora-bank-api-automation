@@ -31,9 +31,9 @@ public class InstallmentPrepaymentTest extends BaseTest {
     @DataProvider
     public Object[][] prepaymentMonths() {
         return new Object[][] {
-            {1},
-            {2},
-            {3}
+                { 1 },
+                { 2 },
+                { 3 }
         };
     }
 
@@ -43,28 +43,28 @@ public class InstallmentPrepaymentTest extends BaseTest {
         BigDecimal contractedInstallment = calculatePriceInstallment(LOAN_AMOUNT, INSTALLMENTS);
         BigDecimal expectedPayment = calculatePrepayment(contractedInstallment, monthsRemaining);
         accountHelper.deposit(context.authorization(), context.paymentAccountId(), expectedPayment.add(
-            new BigDecimal("100.00")));
+                new BigDecimal("100.00")));
         BigDecimal initialBalance = accountHelper.getBalance(context.authorization(), context.paymentAccountId());
         LocalDateTime paymentTime = FUTURE_DUE_DATE.minusMonths(monthsRemaining);
         clockHelper.setFixedTime(paymentTime);
 
         given()
-            .spec(requestSpec)
-            .header("Authorization", context.authorization())
-            .body(Map.of("contaId", context.paymentAccountId()))
-        .when()
-            .post("/api/emprestimos/{id}/parcelas/{numero}/pagamento", context.loanId(), FUTURE_INSTALLMENT)
-        .then()
-            .log().ifValidationFails()
-            .statusCode(200)
-            .body("numero", equalTo(FUTURE_INSTALLMENT))
-            .body("valor", comparesEqualTo(contractedInstallment))
-            .body("paga", equalTo(true))
-            .body("valorPago", comparesEqualTo(expectedPayment))
-            .body("valorPago", lessThan(contractedInstallment))
-            .body("pagaEm", equalTo(paymentTime.toString()))
-            .body("antecipada", equalTo(true))
-            .body(matchesJsonSchemaInClasspath("schemas/installment-schema.json"));
+                .spec(requestSpec)
+                .header("Authorization", context.authorization())
+                .body(Map.of("contaId", context.paymentAccountId()))
+                .when()
+                .post("/api/emprestimos/{id}/parcelas/{numero}/pagamento", context.loanId(), FUTURE_INSTALLMENT)
+                .then()
+                .log().ifValidationFails()
+                .statusCode(200)
+                .body("numero", equalTo(FUTURE_INSTALLMENT))
+                .body("valor", comparesEqualTo(contractedInstallment))
+                .body("paga", equalTo(true))
+                .body("valorPago", comparesEqualTo(expectedPayment))
+                .body("valorPago", lessThan(contractedInstallment))
+                .body("pagaEm", equalTo(paymentTime.toString()))
+                .body("antecipada", equalTo(true))
+                .body(matchesJsonSchemaInClasspath("schemas/installment-schema.json"));
 
         BigDecimal finalBalance = accountHelper.getBalance(context.authorization(), context.paymentAccountId());
         assertEquals(finalBalance.compareTo(initialBalance.subtract(expectedPayment)), 0);
@@ -74,47 +74,47 @@ public class InstallmentPrepaymentTest extends BaseTest {
     @DataProvider
     public Object[][] prepaymentTransition() {
         return new Object[][] {
-            {LocalDateTime.of(2027, 3, 16, 10, 0), false, 0},
-            {LocalDateTime.of(2027, 3, 15, 10, 0), true, 1}
+                { LocalDateTime.of(2027, 3, 16, 10, 0), false, 0 },
+                { LocalDateTime.of(2027, 3, 15, 10, 0), true, 1 }
         };
     }
 
     @Test(dataProvider = "prepaymentTransition")
     public void shouldDistinguishNormalPaymentFromPrepayment(LocalDateTime paymentTime,
-                                                             boolean expectedPrepayment,
-                                                             int monthsRemaining) {
+            boolean expectedPrepayment,
+            int monthsRemaining) {
         PrepaymentContext context = prepareLoan();
         BigDecimal contractedInstallment = calculatePriceInstallment(LOAN_AMOUNT, INSTALLMENTS);
         BigDecimal expectedPayment = expectedPrepayment
-            ? calculatePrepayment(contractedInstallment, monthsRemaining)
-            : contractedInstallment;
+                ? calculatePrepayment(contractedInstallment, monthsRemaining)
+                : contractedInstallment;
         accountHelper.deposit(context.authorization(), context.paymentAccountId(), new BigDecimal("2000.00"));
         clockHelper.setFixedTime(paymentTime);
 
         given()
-            .spec(requestSpec)
-            .header("Authorization", context.authorization())
-            .body(Map.of("contaId", context.paymentAccountId()))
-        .when()
-            .post("/api/emprestimos/{id}/parcelas/{numero}/pagamento", context.loanId(), FUTURE_INSTALLMENT)
-        .then()
-            .statusCode(200)
-            .body("valorPago", comparesEqualTo(expectedPayment))
-            .body("antecipada", equalTo(expectedPrepayment))
-            .body(matchesJsonSchemaInClasspath("schemas/installment-schema.json"));
+                .spec(requestSpec)
+                .header("Authorization", context.authorization())
+                .body(Map.of("contaId", context.paymentAccountId()))
+                .when()
+                .post("/api/emprestimos/{id}/parcelas/{numero}/pagamento", context.loanId(), FUTURE_INSTALLMENT)
+                .then()
+                .statusCode(200)
+                .body("valorPago", comparesEqualTo(expectedPayment))
+                .body("antecipada", equalTo(expectedPrepayment))
+                .body(matchesJsonSchemaInClasspath("schemas/installment-schema.json"));
     }
 
     @DataProvider
     public Object[][] prepaymentBalances() {
         return new Object[][] {
-            {BigDecimal.ZERO, true},
-            {new BigDecimal("-0.01"), false}
+                { BigDecimal.ZERO, true },
+                { new BigDecimal("-0.01"), false }
         };
     }
 
     @Test(dataProvider = "prepaymentBalances")
     public void shouldUseDiscountedAmountWhenCheckingPrepaymentBalance(BigDecimal difference,
-                                                                       boolean expectedSuccess) {
+            boolean expectedSuccess) {
         PrepaymentContext context = prepareLoan();
         BigDecimal contractedInstallment = calculatePriceInstallment(LOAN_AMOUNT, INSTALLMENTS);
         BigDecimal expectedPayment = calculatePrepayment(contractedInstallment, 2);
@@ -123,28 +123,29 @@ public class InstallmentPrepaymentTest extends BaseTest {
         clockHelper.setFixedTime(LocalDateTime.of(2027, 2, 15, 10, 0));
 
         Response response = given()
-            .spec(requestSpec)
-            .header("Authorization", context.authorization())
-            .body(Map.of("contaId", context.paymentAccountId()))
-        .when()
-            .post("/api/emprestimos/{id}/parcelas/{numero}/pagamento", context.loanId(), FUTURE_INSTALLMENT);
+                .spec(requestSpec)
+                .header("Authorization", context.authorization())
+                .body(Map.of("contaId", context.paymentAccountId()))
+                .when()
+                .post("/api/emprestimos/{id}/parcelas/{numero}/pagamento", context.loanId(), FUTURE_INSTALLMENT);
 
-        if (expectedSuccess) {
+        if (!expectedSuccess) {
             response.then()
+                    .statusCode(422)
+                    .body("mensagem", equalTo("Saldo insuficiente para pagar a parcela"));
+            assertEquals(accountHelper.getBalance(context.authorization(), context.paymentAccountId())
+                    .compareTo(availableBalance), 0);
+            assertInstallmentRemainsOpen(context);
+            return;
+        }
+
+        response.then()
                 .statusCode(200)
                 .body("valorPago", comparesEqualTo(expectedPayment))
                 .body("antecipada", equalTo(true))
                 .body(matchesJsonSchemaInClasspath("schemas/installment-schema.json"));
-            assertEquals(accountHelper.getBalance(context.authorization(), context.paymentAccountId())
+        assertEquals(accountHelper.getBalance(context.authorization(), context.paymentAccountId())
                 .compareTo(BigDecimal.ZERO.setScale(2)), 0);
-        } else {
-            response.then()
-                .statusCode(422)
-                .body("mensagem", equalTo("Saldo insuficiente para pagar a parcela"));
-            assertEquals(accountHelper.getBalance(context.authorization(), context.paymentAccountId())
-                .compareTo(availableBalance), 0);
-            assertInstallmentRemainsOpen(context);
-        }
     }
 
     @Test
@@ -157,30 +158,30 @@ public class InstallmentPrepaymentTest extends BaseTest {
         clockHelper.setFixedTime(paymentTime);
 
         given()
-            .spec(requestSpec)
-            .header("Authorization", context.authorization())
-            .body(Map.of("contaId", context.paymentAccountId()))
-        .when()
-            .post("/api/emprestimos/{id}/parcelas/{numero}/pagamento", context.loanId(), FUTURE_INSTALLMENT)
-        .then()
-            .statusCode(200)
-            .body("valorPago", comparesEqualTo(expectedPayment));
+                .spec(requestSpec)
+                .header("Authorization", context.authorization())
+                .body(Map.of("contaId", context.paymentAccountId()))
+                .when()
+                .post("/api/emprestimos/{id}/parcelas/{numero}/pagamento", context.loanId(), FUTURE_INSTALLMENT)
+                .then()
+                .statusCode(200)
+                .body("valorPago", comparesEqualTo(expectedPayment));
 
         BigDecimal balanceAfterFirstPayment = accountHelper.getBalance(context.authorization(),
-            context.paymentAccountId());
+                context.paymentAccountId());
 
         given()
-            .spec(requestSpec)
-            .header("Authorization", context.authorization())
-            .body(Map.of("contaId", context.paymentAccountId()))
-        .when()
-            .post("/api/emprestimos/{id}/parcelas/{numero}/pagamento", context.loanId(), FUTURE_INSTALLMENT)
-        .then()
-            .statusCode(422)
-            .body("mensagem", equalTo("Esta parcela já foi paga"));
+                .spec(requestSpec)
+                .header("Authorization", context.authorization())
+                .body(Map.of("contaId", context.paymentAccountId()))
+                .when()
+                .post("/api/emprestimos/{id}/parcelas/{numero}/pagamento", context.loanId(), FUTURE_INSTALLMENT)
+                .then()
+                .statusCode(422)
+                .body("mensagem", equalTo("Esta parcela já foi paga"));
 
         assertEquals(accountHelper.getBalance(context.authorization(), context.paymentAccountId())
-            .compareTo(balanceAfterFirstPayment), 0);
+                .compareTo(balanceAfterFirstPayment), 0);
         assertPrepaymentPersisted(context, expectedPayment, paymentTime);
     }
 
@@ -195,39 +196,39 @@ public class InstallmentPrepaymentTest extends BaseTest {
     }
 
     private void assertPrepaymentPersisted(PrepaymentContext context, BigDecimal paidValue,
-                                           LocalDateTime paidAt) {
+            LocalDateTime paidAt) {
         given()
-            .spec(requestSpec)
-            .header("Authorization", context.authorization())
-        .when()
-            .get("/api/emprestimos/{id}/parcelas", context.loanId())
-        .then()
-            .statusCode(200)
-            .body("find { it.numero == 3 }.paga", equalTo(true))
-            .body("find { it.numero == 3 }.valorPago", comparesEqualTo(paidValue))
-            .body("find { it.numero == 3 }.pagaEm", equalTo(paidAt.toString()))
-            .body("find { it.numero == 3 }.antecipada", equalTo(true))
-            .body(matchesJsonSchemaInClasspath("schemas/loan-installments-schema.json"));
+                .spec(requestSpec)
+                .header("Authorization", context.authorization())
+                .when()
+                .get("/api/emprestimos/{id}/parcelas", context.loanId())
+                .then()
+                .statusCode(200)
+                .body("find { it.numero == 3 }.paga", equalTo(true))
+                .body("find { it.numero == 3 }.valorPago", comparesEqualTo(paidValue))
+                .body("find { it.numero == 3 }.pagaEm", equalTo(paidAt.toString()))
+                .body("find { it.numero == 3 }.antecipada", equalTo(true))
+                .body(matchesJsonSchemaInClasspath("schemas/loan-installments-schema.json"));
     }
 
     private void assertInstallmentRemainsOpen(PrepaymentContext context) {
         given()
-            .spec(requestSpec)
-            .header("Authorization", context.authorization())
-        .when()
-            .get("/api/emprestimos/{id}/parcelas", context.loanId())
-        .then()
-            .statusCode(200)
-            .body("find { it.numero == 3 }.paga", equalTo(false))
-            .body("find { it.numero == 3 }.antecipada", equalTo(false));
+                .spec(requestSpec)
+                .header("Authorization", context.authorization())
+                .when()
+                .get("/api/emprestimos/{id}/parcelas", context.loanId())
+                .then()
+                .statusCode(200)
+                .body("find { it.numero == 3 }.paga", equalTo(false))
+                .body("find { it.numero == 3 }.antecipada", equalTo(false));
     }
 
     private BigDecimal calculatePriceInstallment(BigDecimal amount, int installments) {
         BigDecimal factor = BigDecimal.ONE.add(MONTHLY_RATE).pow(installments, MathContext.DECIMAL128);
         BigDecimal numerator = amount.multiply(MONTHLY_RATE, MathContext.DECIMAL128)
-            .multiply(factor, MathContext.DECIMAL128);
+                .multiply(factor, MathContext.DECIMAL128);
         return numerator.divide(factor.subtract(BigDecimal.ONE), MathContext.DECIMAL128)
-            .setScale(2, RoundingMode.HALF_UP);
+                .setScale(2, RoundingMode.HALF_UP);
     }
 
     private BigDecimal calculatePrepayment(BigDecimal installmentValue, int monthsRemaining) {

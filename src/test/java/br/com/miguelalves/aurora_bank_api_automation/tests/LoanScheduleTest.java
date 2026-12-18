@@ -68,9 +68,10 @@ public class LoanScheduleTest extends BaseTest {
 
         if (expectedPermission) {
             response.body("mensagem", nullValue());
-        } else {
-            response.body("mensagem", equalTo(OUTSIDE_BUSINESS_HOURS_MESSAGE));
+            return;
         }
+
+        response.body("mensagem", equalTo(OUTSIDE_BUSINESS_HOURS_MESSAGE));
     }
 
     @Test
