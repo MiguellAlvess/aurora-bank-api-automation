@@ -7,6 +7,7 @@ import java.time.LocalDateTime;
 import java.util.Map;
 
 import io.restassured.http.ContentType;
+import io.restassured.response.Response;
 import io.restassured.specification.RequestSpecification;
 
 public class ClockHelper {
@@ -19,17 +20,18 @@ public class ClockHelper {
     }
 
     public void setFixedTime(LocalDateTime dateTime) {
-        given()
-                .spec(requestSpec)
-                .body(Map.of("dataHora", dateTime.toString(), "fixo", true))
-                .when()
-                .put("/api/suporte/relogio")
-                .then()
-                .statusCode(200)
-                .contentType(ContentType.JSON)
-                .body("dataHora", equalTo(dateTime.toString()))
-                .body("fixo", equalTo(true));
+        Response response = given()
+            .spec(requestSpec)
+            .body(Map.of("dataHora", dateTime.toString(), "fixo", true))
+        .when()
+            .put("/api/suporte/relogio");
         changed = true;
+
+        response.then()
+            .statusCode(200)
+            .contentType(ContentType.JSON)
+            .body("dataHora", equalTo(dateTime.toString()))
+            .body("fixo", equalTo(true));
     }
 
     public void resetIfChanged() {
@@ -41,13 +43,13 @@ public class ClockHelper {
 
     public void reset() {
         given()
-                .spec(requestSpec)
-                .when()
-                .delete("/api/suporte/relogio")
-                .then()
-                .statusCode(200)
-                .contentType(ContentType.JSON)
-                .body("fixo", equalTo(false));
+            .spec(requestSpec)
+        .when()
+            .delete("/api/suporte/relogio")
+        .then()
+            .statusCode(200)
+            .contentType(ContentType.JSON)
+            .body("fixo", equalTo(false));
         changed = false;
     }
 }

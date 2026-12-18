@@ -3,6 +3,7 @@ package br.com.miguelalves.aurora_bank_api_automation.tests;
 import static io.restassured.RestAssured.given;
 import static io.restassured.module.jsv.JsonSchemaValidator.matchesJsonSchemaInClasspath;
 import static org.hamcrest.Matchers.comparesEqualTo;
+import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.hamcrest.Matchers.empty;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.hasSize;
@@ -81,16 +82,16 @@ public class LoanListTest extends BaseTest {
             .body("$", hasSize(3))
             .body(matchesJsonSchemaInClasspath("schemas/loan-list-schema.json"));
 
-        List<Long> returnedIds = response.jsonPath().getList("id", Long.class);
-        assertEquals(returnedIds, List.of(thirdLoanId, secondLoanId, firstLoanId));
+        response.then().body("id", containsInAnyOrder(firstLoanId.intValue(), secondLoanId.intValue(),
+            thirdLoanId.intValue()));
     }
 
     @Test
     public void shouldListLoansFromNewestToOldest() {
         CustomerContext context = prepareCustomer();
-        Long firstLoanId = createLoanAt(context, LOAN_AMOUNT, LocalDateTime.of(2027, 2, 10, 10, 0));
-        Long secondLoanId = createLoanAt(context, LOAN_AMOUNT, LocalDateTime.of(2027, 2, 15, 10, 0));
-        Long thirdLoanId = createLoanAt(context, LOAN_AMOUNT, LocalDateTime.of(2027, 2, 20, 10, 0));
+        Long middleLoanId = createLoanAt(context, LOAN_AMOUNT, LocalDateTime.of(2027, 2, 15, 10, 0));
+        Long newestLoanId = createLoanAt(context, LOAN_AMOUNT, LocalDateTime.of(2027, 2, 20, 10, 0));
+        Long oldestLoanId = createLoanAt(context, LOAN_AMOUNT, LocalDateTime.of(2027, 2, 10, 10, 0));
 
         Response response = listLoans(context.authorization());
         List<Long> returnedIds = response.then()
@@ -99,7 +100,7 @@ public class LoanListTest extends BaseTest {
             .jsonPath()
             .getList("id", Long.class);
 
-        assertEquals(returnedIds, List.of(thirdLoanId, secondLoanId, firstLoanId));
+        assertEquals(returnedIds, List.of(newestLoanId, middleLoanId, oldestLoanId));
     }
 
     @Test
