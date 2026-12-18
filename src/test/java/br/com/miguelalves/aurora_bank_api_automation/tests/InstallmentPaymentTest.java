@@ -1,5 +1,6 @@
 package br.com.miguelalves.aurora_bank_api_automation.tests;
 
+import static br.com.miguelalves.aurora_bank_api_automation.helpers.FinancialCalculationHelper.calculatePriceInstallment;
 import static io.restassured.RestAssured.given;
 import static io.restassured.module.jsv.JsonSchemaValidator.matchesJsonSchemaInClasspath;
 import static org.hamcrest.Matchers.comparesEqualTo;
@@ -10,8 +11,6 @@ import static org.testng.Assert.assertFalse;
 import static org.testng.Assert.assertTrue;
 
 import java.math.BigDecimal;
-import java.math.MathContext;
-import java.math.RoundingMode;
 import java.time.LocalDateTime;
 import java.util.Map;
 
@@ -26,7 +25,6 @@ import org.testng.annotations.Test;
 
 public class InstallmentPaymentTest extends BaseTest {
 
-    private static final BigDecimal MONTHLY_RATE = new BigDecimal("0.022");
     private static final LocalDateTime CONTRACT_TIME = LocalDateTime.of(2027, 1, 15, 10, 0);
 
     @DataProvider
@@ -475,14 +473,6 @@ public class InstallmentPaymentTest extends BaseTest {
             .body("status", equalTo(status))
             .body("parcelasPagas", equalTo(paidInstallments))
             .body(matchesJsonSchemaInClasspath("schemas/loan-response-schema.json"));
-    }
-
-    private BigDecimal calculatePriceInstallment(BigDecimal amount, int installments) {
-        BigDecimal factor = BigDecimal.ONE.add(MONTHLY_RATE).pow(installments, MathContext.DECIMAL128);
-        BigDecimal numerator = amount.multiply(MONTHLY_RATE, MathContext.DECIMAL128)
-            .multiply(factor, MathContext.DECIMAL128);
-        return numerator.divide(factor.subtract(BigDecimal.ONE), MathContext.DECIMAL128)
-            .setScale(2, RoundingMode.HALF_UP);
     }
 
     private record PaymentContext(String authorization, Long loanAccountId, Long paymentAccountId, Long loanId) {

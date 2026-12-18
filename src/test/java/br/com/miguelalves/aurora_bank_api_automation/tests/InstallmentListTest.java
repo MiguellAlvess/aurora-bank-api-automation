@@ -1,5 +1,7 @@
 package br.com.miguelalves.aurora_bank_api_automation.tests;
 
+import static br.com.miguelalves.aurora_bank_api_automation.helpers.FinancialCalculationHelper.calculatePrepayment;
+import static br.com.miguelalves.aurora_bank_api_automation.helpers.FinancialCalculationHelper.calculatePriceInstallment;
 import static io.restassured.RestAssured.given;
 import static io.restassured.module.jsv.JsonSchemaValidator.matchesJsonSchemaInClasspath;
 import static org.hamcrest.Matchers.comparesEqualTo;
@@ -9,8 +11,6 @@ import static org.hamcrest.Matchers.hasSize;
 import static org.testng.Assert.assertEquals;
 
 import java.math.BigDecimal;
-import java.math.MathContext;
-import java.math.RoundingMode;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
@@ -27,7 +27,6 @@ public class InstallmentListTest extends BaseTest {
 
     private static final BigDecimal HIGH_INCOME = new BigDecimal("100000.00");
     private static final BigDecimal LOAN_AMOUNT = new BigDecimal("1000.00");
-    private static final BigDecimal MONTHLY_RATE = new BigDecimal("0.022");
     private static final LocalDateTime CONTRACT_TIME = LocalDateTime.of(2027, 1, 15, 10, 0);
 
     @Test
@@ -300,19 +299,6 @@ public class InstallmentListTest extends BaseTest {
             request.queryParam("pagas", paidFilter);
         }
         return request.when().get("/api/emprestimos/{id}/parcelas", context.loanId());
-    }
-
-    private BigDecimal calculatePriceInstallment(BigDecimal amount, int installments) {
-        BigDecimal factor = BigDecimal.ONE.add(MONTHLY_RATE).pow(installments, MathContext.DECIMAL128);
-        BigDecimal numerator = amount.multiply(MONTHLY_RATE, MathContext.DECIMAL128)
-            .multiply(factor, MathContext.DECIMAL128);
-        return numerator.divide(factor.subtract(BigDecimal.ONE), MathContext.DECIMAL128)
-            .setScale(2, RoundingMode.HALF_UP);
-    }
-
-    private BigDecimal calculatePrepayment(BigDecimal installmentValue, long monthsRemaining) {
-        BigDecimal factor = BigDecimal.ONE.add(MONTHLY_RATE).pow((int) monthsRemaining, MathContext.DECIMAL128);
-        return installmentValue.divide(factor, MathContext.DECIMAL128).setScale(2, RoundingMode.HALF_UP);
     }
 
     private record LoanContext(String authorization, Long accountId, Long loanId) {

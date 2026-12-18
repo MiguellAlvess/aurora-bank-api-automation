@@ -1,5 +1,7 @@
 package br.com.miguelalves.aurora_bank_api_automation.tests;
 
+import static br.com.miguelalves.aurora_bank_api_automation.helpers.FinancialCalculationHelper.MONTHLY_RATE;
+import static br.com.miguelalves.aurora_bank_api_automation.helpers.FinancialCalculationHelper.calculatePriceInstallment;
 import static io.restassured.RestAssured.given;
 import static io.restassured.module.jsv.JsonSchemaValidator.matchesJsonSchemaInClasspath;
 import static org.hamcrest.Matchers.comparesEqualTo;
@@ -10,8 +12,6 @@ import static org.hamcrest.Matchers.nullValue;
 import static org.testng.Assert.assertEquals;
 
 import java.math.BigDecimal;
-import java.math.MathContext;
-import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
@@ -26,8 +26,6 @@ import org.testng.annotations.Test;
 
 public class LoanSimulationTest extends BaseTest {
 
-    private static final BigDecimal MONTHLY_RATE = new BigDecimal("0.022");
-    private static final MathContext FINANCIAL_PRECISION = MathContext.DECIMAL128;
     private static final LocalDate TEST_DATE = LocalDate.of(2026, 12, 14);
 
     @Test
@@ -527,11 +525,4 @@ public class LoanSimulationTest extends BaseTest {
             .build();
     }
 
-    private BigDecimal calculatePriceInstallment(BigDecimal amount, int installments) {
-        BigDecimal factor = BigDecimal.ONE.add(MONTHLY_RATE).pow(installments, FINANCIAL_PRECISION);
-        BigDecimal numerator = amount.multiply(MONTHLY_RATE, FINANCIAL_PRECISION)
-            .multiply(factor, FINANCIAL_PRECISION);
-        BigDecimal denominator = factor.subtract(BigDecimal.ONE);
-        return numerator.divide(denominator, FINANCIAL_PRECISION).setScale(2, RoundingMode.HALF_UP);
-    }
 }

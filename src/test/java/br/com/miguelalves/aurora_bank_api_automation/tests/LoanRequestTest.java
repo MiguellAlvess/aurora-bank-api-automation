@@ -1,5 +1,6 @@
 package br.com.miguelalves.aurora_bank_api_automation.tests;
 
+import static br.com.miguelalves.aurora_bank_api_automation.helpers.FinancialCalculationHelper.calculatePriceInstallment;
 import static io.restassured.RestAssured.given;
 import static io.restassured.module.jsv.JsonSchemaValidator.matchesJsonSchemaInClasspath;
 import static org.hamcrest.Matchers.blankOrNullString;
@@ -12,8 +13,6 @@ import static org.hamcrest.Matchers.notNullValue;
 import static org.testng.Assert.assertEquals;
 
 import java.math.BigDecimal;
-import java.math.MathContext;
-import java.math.RoundingMode;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.HashMap;
@@ -31,7 +30,6 @@ import org.testng.annotations.Test;
 
 public class LoanRequestTest extends BaseTest {
 
-    private static final BigDecimal MONTHLY_RATE = new BigDecimal("0.022");
     private static final LocalDateTime BUSINESS_TIME = LocalDateTime.of(2026, 12, 15, 12, 0);
     private static final String OUTSIDE_BUSINESS_HOURS_MESSAGE =
         "Empréstimo só pode ser solicitado entre 8h e 19h. Por favor, tente novamente dentro desse horário";
@@ -548,14 +546,6 @@ public class LoanRequestTest extends BaseTest {
             .statusCode(200)
             .body("$", hasSize(size))
             .body(matchesJsonSchemaInClasspath("schemas/loan-list-schema.json"));
-    }
-
-    private BigDecimal calculatePriceInstallment(BigDecimal amount, int installments) {
-        BigDecimal factor = BigDecimal.ONE.add(MONTHLY_RATE).pow(installments, MathContext.DECIMAL128);
-        BigDecimal numerator = amount.multiply(MONTHLY_RATE, MathContext.DECIMAL128)
-            .multiply(factor, MathContext.DECIMAL128);
-        return numerator.divide(factor.subtract(BigDecimal.ONE), MathContext.DECIMAL128)
-            .setScale(2, RoundingMode.HALF_UP);
     }
 
     private record LoanContext(Customer customer, String authorization, Long accountId) {
